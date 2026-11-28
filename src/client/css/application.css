@@ -6,9 +6,9 @@
 	overflow: hidden;
 }
 
-div {
-	flex: 1;
-	max-height: 100%;
+.main {
+	flex: 1 1 auto;
+	overflow: hidden;
 }
 
 .header,

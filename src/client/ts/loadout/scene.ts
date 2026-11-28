@@ -1,7 +1,7 @@
 import { Camera, CameraControl, ColorBackground, Entity, Group, HALF_PI, OrbitControl, PointLight, Scene, SceneExplorer, Source1ModelInstance, Source1ModelManager } from 'harmony-3d';
 
 export const loadoutScene = new Scene();
-export const loadoutColorBackground = new ColorBackground();
+export const loadoutColorBackground = new ColorBackground({ a: 0 });
 export const orbitCamera = new Camera({ name: 'Orbit camera', nearPlane: 10, farPlane: 5000, autoResize: true, position: [100, 0, 0] });
 export const firstPersonCamera = new Camera({
 	nearPlane: 5,

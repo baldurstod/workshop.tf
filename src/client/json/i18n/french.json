@@ -21,6 +21,13 @@
 		"#world_scale": "Échelle monde",
 		"#update_style_#": "Mettre à jour le style ${style}",
 		"#add_a_new_style": "Ajouter un nouveau style",
+		"#drop_or_select_a_file": "Relâcher ou sélectionner un ficher",
+		"#preview_with_class": "Prévisualiser avec: ${class}",
+		"#upload": "Envoyer",
+		"#upload_successful": "Envoi réussi",
+		"#uploading%": "Envoi en cours${uploading}",
+		"#success": "Succès",
+		"#failure": "Échec",
 		"": ""
 	}
 }

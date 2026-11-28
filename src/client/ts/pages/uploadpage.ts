@@ -1,13 +1,14 @@
-import { CanvasAttributes, CanvasLayout, CanvasView, Graphics, KvReader, PathPrefixRepository, Repositories, Source1ModelManager, ZipRepository } from 'harmony-3d';
+import { CanvasAttributes, CanvasLayout, CanvasView, Graphics, KvElement, KvReader, PathPrefixRepository, Repositories, ZipRepository } from 'harmony-3d';
 import { Page, ShortcutHandler } from 'harmony-browser-utils';
 import { JSONObject } from 'harmony-types';
-import { createElement, createShadowRoot, defineHarmonyInput, display, HarmonyEventListener, HTMLHarmonyInputElement, updateElement } from 'harmony-ui';
-import { fetchApi } from 'harmony-utils';
-import { WORKSHOP_UGC_IMG_PREFIX, WORKSHOP_URL } from 'loadout';
+import { createElement, createShadowRoot, defineHarmonyInput, display, HarmonyEventListener, hide, HTMLHarmonyInputElement, show, updateElement } from 'harmony-ui';
+import { fetchApi, fileToBase64 } from 'harmony-utils';
+import { Tf2CharacterManager, Tf2CharacterToClass, Tf2Class, Tf2ItemTemplate, WORKSHOP_UGC_IMG_PREFIX, WORKSHOP_URL } from 'loadout';
 import uploadCSS from '../../css/upload.css';
 import { loadoutScene } from '../loadout/scene';
 
 type Stage = 'unlogged' | 'logged' | 'selectstyle' | 'uploading';
+type UploadStage = 'unknown' | 'ready' | 'uploading' | 'success' | 'failure';
 
 const UPLOAD_CANVAS = 'upload_canvas';
 const UPLOAD_LAYOUT = 'upload';
@@ -23,8 +24,9 @@ export class UploadPage extends Page {
 	#htmlUploadItem?: HTMLDivElement;
 	#htmlDeleteItemButton?: HTMLButtonElement;
 	#htmlStyleTitle?: HTMLHarmonyInputElement;
-	#htmlFileDrop?: HTMLInputElement;
-	#htmlFilesDescriptors?: HTMLDivElement;
+	#htmlUploadButton?: HTMLDivElement;
+	#htmlUploadButtonLabel?: HTMLSpanElement;
+	#htmlFileContainer?: HTMLDivElement;
 	#uploadCanvas: CanvasAttributes | null = null;
 	#htmlCanvas!: HTMLCanvasElement;
 	//#isLogged = false;
@@ -34,8 +36,11 @@ export class UploadPage extends Page {
 	#selectedStyle: number | null = null;
 	#selectedFile: File | null = null;
 	#uploadReady = false;
+	#uploading = false;
 	#stage: Stage = 'unlogged';
+	#uploadStage: UploadStage = 'unknown';
 	//#files = new Map2<string, string, File>();
+	#intervalId = -1;
 
 	constructor() {
 		super('upload');
@@ -72,12 +77,19 @@ export class UploadPage extends Page {
 			this.#uploadedItems = [];
 			this.#setStage('unlogged');
 		}
+
+		await Tf2CharacterManager.selectCharacter(Tf2Class.None, loadoutScene, 0);
 	}
 
 	override async deactivated(): Promise<void> { }
 
 	#setStage(stage: Stage): void {
 		this.#stage = stage;
+		this.#refreshHTML();
+	}
+
+	#setUploadStage(uploadStage: UploadStage): void {
+		this.#uploadStage = uploadStage;
 		this.#refreshHTML();
 	}
 
@@ -149,6 +161,7 @@ export class UploadPage extends Page {
 					hidden: true,
 					childs: [
 						createElement('div', {
+							class: 'upload-item',
 							childs: [
 								createElement('div', {
 									class: 'back-button',
@@ -162,13 +175,27 @@ export class UploadPage extends Page {
 								}),
 
 								this.#htmlStyleTitle = createElement('harmony-input', {
+									class: 'style-title',
 									i18n: '#name',
 									//$change: (event: InputEvent) => this.#changeStyleTitle((event.target as HTMLInputElement).value),
+								}),
+								this.#htmlUploadButton = createElement('div', {
+									class: 'upload-button',
+									hidden: true,
+									childs: [
+										this.#htmlUploadButtonLabel = createElement('span', {
+											i18n: '#upload',
+										}),
+									],
+									$click: () => this.#upload(),
+								}),
+								this.#htmlFileContainer = createElement('div', {
+									class: 'file-container',
 								}),
 								createElement('div', {
 									class: 'file-drop',
 									childs: [
-										this.#htmlFileDrop = createElement('input', {
+										createElement('input', {
 											type: 'file',
 											'@accept': 'application/zip',
 											$change: (event: InputEvent) => {
@@ -177,8 +204,8 @@ export class UploadPage extends Page {
 												this.#prepareFiles((event.target as HTMLInputElement).files)
 											},
 										}),
-										this.#htmlFilesDescriptors = createElement('div', {
-											class: 'files-descriptors',
+										createElement('span', {
+											i18n: '#drop_or_select_a_file',
 										}),
 									]
 								}),
@@ -237,6 +264,29 @@ export class UploadPage extends Page {
 			// Create the item on top of the upload stage
 			createItem(this.#selectedItem, this.#htmlUploadItem!);
 		}
+
+		show(this.#htmlUploadButton);
+		switch (this.#uploadStage) {
+			case 'ready':
+				updateElement(this.#htmlUploadButtonLabel, {
+					i18n: '#upload',
+				});
+				break;
+			case 'success':
+				updateElement(this.#htmlUploadButtonLabel, {
+					i18n: '#success',
+				});
+				break;
+			case 'failure':
+				updateElement(this.#htmlUploadButtonLabel, {
+					i18n: '#failure',
+				});
+				break;
+			case 'unknown':
+				hide(this.#htmlUploadButton);
+				break;
+		}
+
 	}
 
 	#getStyles(item: JSONObject): Map<number, string> {
@@ -256,6 +306,10 @@ export class UploadPage extends Page {
 	#selectItem(item: JSONObject): void {
 		console.info('item selected:', item);
 		this.#selectedItem = item;
+		this.#selectedStyle = null;
+		this.#selectedFile = null;
+		this.#setUploadReady(false);
+		this.#setUploadStage('unknown');
 
 		const styles = this.#getStyles(this.#selectedItem);
 		if (styles.size) {
@@ -271,9 +325,11 @@ export class UploadPage extends Page {
 	#selectStyle(style: number): void {
 		console.info('style selected:', style);
 		this.#selectedStyle = style;
-		this.#setStage('uploading');
 		this.#selectedFile = null;
-		this.#uploadReady = false;
+		this.#setUploadReady(false);
+		this.#setUploadStage('unknown');
+		this.#htmlFileContainer?.replaceChildren();
+		this.#setStage('uploading');
 	}
 
 	#deleteStyle(): void {
@@ -295,7 +351,7 @@ export class UploadPage extends Page {
 			return;
 		}
 
-		this.#htmlFilesDescriptors?.replaceChildren();
+		this.#htmlFileContainer?.replaceChildren();
 
 		for (const file of files) {
 			// TODO: check warning if several files
@@ -308,14 +364,13 @@ export class UploadPage extends Page {
 	}
 
 	async #prepareFiles2(): Promise<void> {
-		this.#uploadReady = false;
+		this.#setUploadReady(false);
+		this.#setUploadStage('unknown');
 		if (!this.#selectedFile || this.#stage !== 'uploading') {
 			return;
 		}
 
 		console.info(this.#selectedFile);
-
-		this.#htmlFilesDescriptors?.replaceChildren();
 
 		const zipRepo = new ZipRepository('upload', this.#selectedFile);
 		const textResponse = await zipRepo.getFileAsText('manifest.txt');
@@ -336,20 +391,202 @@ export class UploadPage extends Page {
 			return;
 		}
 		const modelPlayer = root.getValue('importsession.itemschema.model_player') as string | undefined;
-		const modelPlayerPerClass = root.getValue('importsession.itemschema.model_player_per_class') as string | undefined;
+		const modelPlayerPerClass = root.getValue('importsession.itemschema.model_player_per_class') as KvElement | undefined;
+		const usedByClasses = root.getValue('importsession.itemschema.used_by_classes') as KvElement | undefined;
 		console.info(modelPlayer, modelPlayerPerClass);
-		if (!modelPlayer) {
+		if (!usedByClasses || (!modelPlayer && !modelPlayerPerClass)) {
 			return;
 		}
 
+
+		const template = JSON.parse(JSON.stringify(root.getValue('importsession.itemschema'))) as JSONObject;
+		template.repository = 'upload';
+		console.info('item template', template);
+
+		const item = new Tf2ItemTemplate('preview', template);
+
+		let htmlPreview: HTMLElement;
+		createElement('div', {
+			parent: this.#htmlFileContainer,
+			class: 'upload-file',
+			childs: [
+				createElement('div', {
+					class: 'file-name-size',
+					childs: [
+						createElement('div', {
+							class: 'file-name',
+							innerText: this.#selectedFile.name,
+						}),
+						createElement('div', {
+							class: 'file-size',
+							innerText: String(this.#selectedFile.size),
+						}),
+					],
+				}),
+				htmlPreview = createElement('div', {
+					class: 'preview-classes',
+				}),
+			],
+		});
+
+		for (const used in usedByClasses) {
+			const value = usedByClasses.getValue(used);
+			if (value !== '1') {
+				continue;
+			}
+
+			const path = (modelPlayerPerClass?.getValue(used) as string | undefined) ?? modelPlayer;
+			if (!path) {
+				console.warn(`No model for class ${used}`);
+				continue;
+			}
+
+			createElement('div', {
+				parent: htmlPreview,
+				i18n: {
+					innerText: '#preview_with_class',
+					values: {
+						class: used,
+					}
+				},
+				$click: () => this.#previewClass(used, path, item),
+			});
+		}
+
+		/*
 		const model = await Source1ModelManager.createInstance('upload', modelPlayer, true);
 		console.info(model);
 		if (model) {
 			loadoutScene.addChild(model);
 		}
+		*/
 
-		this.#uploadReady = true;
+		this.#setUploadReady(true);
+		this.#setUploadStage('ready');
 	}
+
+	#setUploadReady(ready: boolean): void {
+		//display(this.#htmlUploadButton, ready);
+		this.#uploadReady = ready;
+		if (ready) {
+			updateElement(this.#htmlUploadButtonLabel, {
+				i18n: '#upload',
+			});
+		}
+	}
+
+	#setUploading(uploading: boolean): void {
+		this.#uploading = uploading;
+		clearInterval(this.#intervalId);
+		if (uploading) {
+			const start = performance.now();
+			this.#intervalId = setInterval(() => {
+				//console.info(((performance.now() - start)));
+				//console.info(((performance.now() - start) / 10) % 4);
+				//this.#htmlUploadButtonHourglass!.style.setProperty('--rotation', `${Math.round((performance.now() - start)) / 100}deg`);
+
+				updateElement(this.#htmlUploadButtonLabel, {
+					i18n: {
+						innerText: '#uploading%',
+						values: {
+							uploading: '.'.repeat(((performance.now() - start) / 500) % 4),
+						}
+					},
+				});
+			}, 100) as unknown as number;
+		} else {
+			updateElement(this.#htmlUploadButtonLabel, {
+				i18n: '#upload',
+			});
+		}
+	}
+
+	/*
+	#setUploadSuccessful(successful: boolean): void {
+		this.#uploading = uploading;
+		clearInterval(this.#intervalId);
+		if (uploading) {
+			const start = performance.now();
+			this.#intervalId = setInterval(() => {
+				//console.info(((performance.now() - start)));
+				//console.info(((performance.now() - start) / 10) % 4);
+				//this.#htmlUploadButtonHourglass!.style.setProperty('--rotation', `${Math.round((performance.now() - start)) / 100}deg`);
+
+				updateElement(this.#htmlUploadButtonLabel, {
+					i18n: {
+						innerText: '#uploading%',
+						values: {
+							uploading: '.'.repeat(((performance.now() - start) / 500) % 4),
+						}
+					},
+				});
+			}, 100) as unknown as number;
+		} else {
+			updateElement(this.#htmlUploadButtonLabel, {
+				i18n: '#upload',
+			});
+		}
+	}
+		*/
+
+	async #upload(): Promise<void> {
+		if (!this.#uploadReady) {
+			return;
+		}
+
+		this.#setUploadStage('uploading');
+		this.#setUploading(true);
+		const { response } = await fetchApi<JSONObject>(WORKSHOP_URL, 'upload-item', 1, {
+			publishedfileid: this.#selectedItem!.publishedfileid,
+			style: this.#selectedStyle!,
+			file: await fileToBase64(this.#selectedFile!),
+		});
+		this.#setUploading(false);
+		this.#setUploadReady(false);
+
+		if (response.success) {
+			this.#setUploadStage('success');
+		} else {
+			this.#setUploadStage('failure');
+		}
+
+		/*
+
+		if (response.success) {
+			this.#items = (response.result!.items as JSONObject[] | undefined) ?? [];
+			this.#uploadedItems = (response.result!.uploaded as JSONObject[] | undefined) ?? [];
+			this.#setStage('logged');
+		} else {
+			this.#items = [];
+			this.#uploadedItems = [];
+			this.#setStage('unlogged');
+		}
+		*/
+	}
+
+	async #previewClass(usedBy: string, path: string, item: Tf2ItemTemplate): Promise<void> {
+		const tf2Class = Tf2CharacterToClass[usedBy];
+		if (tf2Class === undefined) {
+			console.warn('can\'t find class', usedBy);
+			return;
+		}
+
+		const character = await Tf2CharacterManager.selectCharacter(tf2Class, loadoutScene, 0);
+
+		await character.removeAllItems();
+		await character.toggleItem(item);
+
+		/*
+		const model = await Source1ModelManager.createInstance('upload', path, true);
+		console.info(model);
+		if (model) {
+			loadoutScene.addChild(model);
+		}
+		*/
+
+	}
+
+
 	/*
 	async #prepareFiles2(files: FileList | undefined | null): Promise<void> {
 		if (!files || this.#stage !== 'uploading') {

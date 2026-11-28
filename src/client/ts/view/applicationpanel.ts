@@ -26,7 +26,9 @@ export class ApplicationPanel {
 							})
 						]
 					}),
-					this.#htmlMain = createElement('div'),
+					this.#htmlMain = createElement('div', {
+						class: 'main',
+					}),
 					createElement('div', {
 						class: 'footer',
 					}),

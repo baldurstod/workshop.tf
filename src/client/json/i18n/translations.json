@@ -24,6 +24,13 @@
 		"#world_scale",
 		"#update_style_#",
 		"#add_a_new_style",
+		"#drop_or_select_a_file",
+		"#preview_with_class",
+		"#upload",
+		"#upload_successful",
+		"#uploading%",
+		"#success",
+		"#failure",
 		""
 	]
 }

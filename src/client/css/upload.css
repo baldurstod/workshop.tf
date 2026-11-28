@@ -24,10 +24,18 @@
 	display: flex;
 }
 
+.file-container {
+	background-color: var(--background-tertiary);
+}
+
 .file-drop {
 	height: 20rem;
 	border: 3px dashed;
+	border-radius: 2rem;
 	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
 }
 
 .file-drop input {
@@ -54,8 +62,59 @@
 	height: 3rem;
 }
 
+.style-title {
+	background-color: var(--background-tertiary);
+
+}
+
 .back-button {
 	background-color: aqua;
 	padding: 0.5rem;
 	cursor: pointer;
+}
+
+.upload-item {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	--font-size: 1.5rem;
+}
+
+.upload-file {
+	display: flex;
+	flex-direction: column;
+	padding: 0.4rem;
+	gap: 0.4rem;
+}
+
+.file-name-size {
+	display: flex;
+	justify-content: space-between;
+	font-size: 1.2rem;
+}
+
+.preview-classes {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+}
+
+.preview-classes>div {
+	cursor: pointer;
+	background-color: var(--accent-primary);
+	text-align: center;
+	padding: 0.3rem;
+}
+
+.viewer {
+	width: 30rem;
+}
+
+.upload-button {
+	cursor: pointer;
+	font-size: 2rem;
+	font-weight: 700;
+	background-color: var(--accent-primary);
+	padding: 0.4rem;
+	text-align: center;
 }
