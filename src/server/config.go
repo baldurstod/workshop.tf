@@ -4,6 +4,7 @@ type Config struct {
 	HTTPS         `json:"https"`
 	Sessions      `json:"sessions"`
 	Steam         `json:"steam"`
+	Upload        `json:"upload"`
 	ServerAddress string `json:"server_address"`
 }
 
@@ -26,4 +27,9 @@ type Sessions struct {
 type Steam struct {
 	ApiKey string   `json:"api_key"`
 	DB     Database `json:"db"`
+}
+
+type Upload struct {
+	UploadPath string `json:"upload_path"`
+	UgcPath    string `json:"ugc_path"`
 }

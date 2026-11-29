@@ -16,5 +16,9 @@
 			"datasource": "postgres://user:pass@localhost/db_name"
 		}
 	},
+	"upload": {
+		"upload_path": "./var/upload",
+		"ugc_path": "./var/ugc"
+	},
 	"server_address": "https://example.com"
 }

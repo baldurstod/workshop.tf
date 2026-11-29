@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"time"
 
 	workshop "github.com/baldurstod/go-steam-workshop"
 	"github.com/go-viper/mapstructure/v2"
@@ -144,9 +145,9 @@ func getItems(params itemParams) ([]WorkshopItemSummary, error) {
 		sortDirection = "asc"
 	}
 
-	query := `SELECT published_files.publishedfileid, creator, style, title, preview_url, time_created, published_files.time_updated, subscriptions, array_to_json(tags)
+	query := `SELECT published_files.publishedfileid, creator, style, uploaded_files.title, preview_url, time_created, published_files.time_updated, subscriptions, array_to_json(tags)
 	FROM published_files INNER JOIN uploaded_files ON published_files.publishedfileid = uploaded_files.publishedfileid
-	WHERE disabled = false ORDER BY ` + sortField + ` ` + sortDirection + ` LIMIT(50000);`
+	WHERE published_files.disabled = false AND uploaded_files.disabled = false ORDER BY ` + sortField + ` ` + sortDirection + ` LIMIT(50000);`
 	res, err := db.Query(query)
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute query "+query+"in getItems: <%w>", err)
@@ -237,4 +238,94 @@ func getCreatorUploadedItems(creator string) ([]UploadedItem, error) {
 	}
 
 	return result, nil
+}
+
+func getItemStyles(creator string, publishedfileid string) ([]UploadedItem, error) {
+	if db == nil {
+		return nil, errors.New("database is not initialized. Did you forgot to init postgre ?")
+	}
+
+	query := `SELECT published_files.publishedfileid, style, uploaded_files.title
+	FROM published_files INNER JOIN uploaded_files ON published_files.publishedfileid = uploaded_files.publishedfileid
+	WHERE published_files.disabled = false AND creator = $1 AND published_files.publishedfileid = $2;`
+	res, err := db.Query(query, creator, publishedfileid)
+	if err != nil {
+		return nil, fmt.Errorf("failed to execute query "+query+"in getItemStyles: <%w>", err)
+	}
+	defer res.Close()
+
+	result := []UploadedItem{}
+
+	for res.Next() {
+		var publishedfileid string
+		var style uint
+		var title string
+
+		err = res.Scan(&publishedfileid, &style, &title)
+		if err != nil {
+			return nil, fmt.Errorf("failed to scan row in getItemStyles: <%w>", err)
+		}
+
+		result = append(result, UploadedItem{publishedfileid, style, title})
+	}
+
+	// Check if we have an error
+	if err := res.Err(); err != nil {
+		return nil, fmt.Errorf("failed to get next row in getItemStyles: <%w>", err)
+	}
+
+	return result, nil
+}
+
+func getItemTitle(publishedfileid string) (string, error) {
+	if db == nil {
+		return "", errors.New("database is not initialized. Did you forgot to init postgre ?")
+	}
+
+	query := `SELECT title FROM published_files WHERE publishedfileid = $1;`
+	row := db.QueryRow(query, publishedfileid)
+
+	var title string
+
+	err := row.Scan(&title)
+	if err != nil {
+		return "", fmt.Errorf("failed to scan row in FindMockupStyles: <%w>", err)
+	}
+
+	return title, nil
+}
+
+func insertItemStyle(creator string, publishedfileid string, style uint, title string) error {
+	if db == nil {
+		return errors.New("database is not initialized. Did you forgot to init postgre ?")
+	}
+
+	var err error
+
+	if style == 0 {
+		title, err = getItemTitle(publishedfileid)
+		if err != nil {
+			return fmt.Errorf("failed to call getItemTitle: <%w>", err)
+		}
+	}
+
+	_, err = db.Exec(`INSERT INTO uploaded_files (publishedfileid, style, title, time_uploaded, time_updated, disabled)
+	VALUES ($1, $2, $3, $4, $5, false)
+	ON CONFLICT (publishedfileid) DO UPDATE SET
+	style = $2,
+	title = $3,
+	time_updated = $5,
+	disabled = false`,
+		publishedfileid,
+		style,
+		title,
+		time.Now(),
+		time.Now(),
+	)
+
+	if err != nil {
+		return fmt.Errorf("failed to insert style : <%w>", err)
+	}
+
+	return nil
 }

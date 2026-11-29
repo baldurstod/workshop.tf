@@ -540,6 +540,8 @@ export class UploadPage extends Page {
 			publishedfileid: this.#selectedItem!.publishedfileid,
 			style: this.#selectedStyle!,
 			file: await fileToBase64(this.#selectedFile!),
+			filename: this.#selectedFile!.name,
+			title: this.#htmlStyleTitle!.value ?? this.#selectedItem!.title,
 		});
 		this.#setUploading(false);
 		this.#setUploadReady(false);

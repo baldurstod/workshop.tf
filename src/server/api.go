@@ -1,10 +1,17 @@
 package main
 
 import (
+	"encoding/base64"
 	"encoding/gob"
+	"errors"
 	"fmt"
+	"io"
 	"log"
+	"os"
+	"path"
+	"regexp"
 	"runtime/debug"
+	"strconv"
 	"strings"
 
 	"github.com/gin-contrib/sessions"
@@ -51,6 +58,8 @@ func apiHandler(c *gin.Context) {
 		apiError = apiGetItems(c)
 	case "get-my-items":
 		apiError = apiGetMyItems(c, session)
+	case "upload-item":
+		apiError = apiUploadItem(c, session, request.Params)
 	default:
 		apiError = CreateApiError(NotFoundError)
 	}
@@ -108,5 +117,99 @@ func apiGetMyItems(c *gin.Context, s sessions.Session) apiError {
 	}
 
 	jsonSuccess(c, map[string]any{"items": items, "uploaded": uploaded})
+	return nil
+}
+
+func apiUploadItem(c *gin.Context, s sessions.Session, params map[string]any) apiError {
+	var publishedfileid string
+	var styleF float64
+	var style uint
+	var file string
+	var filename string
+	var title string
+	var ok bool
+
+	if publishedfileid, ok = params["publishedfileid"].(string); !ok {
+		logRequest(c, errors.New("publishedfileid ko"))
+		return CreateApiError(InvalidParams)
+	}
+
+	if styleF, ok = params["style"].(float64); !ok {
+		logRequest(c, errors.New("style ko"))
+		return CreateApiError(InvalidParams)
+	}
+	style = uint(styleF)
+
+	if file, ok = params["file"].(string); !ok {
+		return CreateApiError(InvalidParams)
+	}
+
+	if filename, ok = params["filename"].(string); !ok {
+		return CreateApiError(InvalidParams)
+	}
+
+	if title, ok = params["title"].(string); !ok {
+		return CreateApiError(InvalidParams)
+	}
+
+	// Sanitize filename
+	filename = regexp.MustCompile(`\.zip$`).ReplaceAllString(filename, "")
+	filename = regexp.MustCompile(`[^A-Za-z0-9_ ]`).ReplaceAllString(filename, "")
+	if filename == "" {
+		filename = publishedfileid
+	}
+	filename += ".zip"
+
+	steamId64, ok := s.Get("steam_id_64").(string)
+	if !ok {
+		return CreateApiError(NotLoggedError)
+	}
+
+	uploaded, err := getItemStyles(steamId64, publishedfileid)
+	if err != nil {
+		logRequest(c, err)
+		return CreateApiError(UnexpectedError)
+	}
+
+	var maxStyle uint = 0
+	for _, i := range uploaded {
+		if i.Style > maxStyle {
+			maxStyle = i.Style
+		}
+	}
+
+	if style > maxStyle+1 {
+		logRequest(c, errors.New("style > maxStyle + 1"))
+		return CreateApiError(InvalidParams)
+	}
+
+	// File is in base64, convert it to binary
+	b64data := file[strings.IndexByte(file, ',')+1:] // Remove data:application/zip;base64,
+	reader := base64.NewDecoder(base64.StdEncoding, strings.NewReader(b64data))
+
+	data, err := io.ReadAll(reader)
+	if err != nil {
+		logRequest(c, err)
+		return CreateApiError(UnexpectedError)
+	}
+
+	zipDirPath := path.Join(config.UploadPath, steamId64, publishedfileid, strconv.Itoa(int(style)))
+	zipPath := path.Join(zipDirPath, filename)
+
+	err = os.MkdirAll(zipDirPath, 0755)
+	if err != nil {
+		logRequest(c, err)
+		return CreateApiError(UnexpectedError)
+	}
+
+	err = os.WriteFile(zipPath, data, 0666)
+	if err != nil {
+		logRequest(c, err)
+		return CreateApiError(UnexpectedError)
+	}
+
+	insertItemStyle(steamId64, publishedfileid, style, title)
+
+	jsonSuccess(c, map[string]any{})
 	return nil
 }

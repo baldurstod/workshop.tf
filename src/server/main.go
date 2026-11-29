@@ -25,8 +25,9 @@ func main() {
 	startServer(*config)
 }
 
+var config = Config{}
+
 func readConfig() (*Config, error) {
-	config := Config{}
 	var content []byte
 	var err error
 

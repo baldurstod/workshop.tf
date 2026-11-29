@@ -12,6 +12,7 @@ const (
 	BadRequestError
 	UnexpectedError
 	NotLoggedError
+	InvalidParams
 )
 
 var apiErrorValues = map[ApiErrorCode]error{
@@ -19,6 +20,7 @@ var apiErrorValues = map[ApiErrorCode]error{
 	BadRequestError: errors.New("bad request"),
 	UnexpectedError: errors.New("unexpected error, contact support"),
 	NotLoggedError:  errors.New("user not logged"),
+	InvalidParams:   errors.New("invalid parameters"),
 }
 
 var apiErrorI18n = map[ApiErrorCode]string{
@@ -26,6 +28,7 @@ var apiErrorI18n = map[ApiErrorCode]string{
 	BadRequestError: "#api_error_bad_request",
 	UnexpectedError: "#api_error_unexpected",
 	NotLoggedError:  "#api_error_not_logged",
+	InvalidParams:   "#api_error_invalid_parameters",
 }
 
 type apiError interface {
