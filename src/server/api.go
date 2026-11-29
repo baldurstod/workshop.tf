@@ -1,6 +1,7 @@
 package main
 
 import (
+	"archive/zip"
 	"encoding/base64"
 	"encoding/gob"
 	"errors"
@@ -9,6 +10,7 @@ import (
 	"log"
 	"os"
 	"path"
+	"path/filepath"
 	"regexp"
 	"runtime/debug"
 	"strconv"
@@ -195,6 +197,7 @@ func apiUploadItem(c *gin.Context, s sessions.Session, params map[string]any) ap
 
 	zipDirPath := path.Join(config.UploadPath, steamId64, publishedfileid, strconv.Itoa(int(style)))
 	zipPath := path.Join(zipDirPath, filename)
+	extractPath := path.Join(config.UgcPath, steamId64, publishedfileid, strconv.Itoa(int(style)))
 
 	err = os.MkdirAll(zipDirPath, 0755)
 	if err != nil {
@@ -208,8 +211,78 @@ func apiUploadItem(c *gin.Context, s sessions.Session, params map[string]any) ap
 		return CreateApiError(UnexpectedError)
 	}
 
-	insertItemStyle(steamId64, publishedfileid, style, title)
+	err = insertItemStyle(steamId64, publishedfileid, style, title)
+	if err != nil {
+		logRequest(c, err)
+		return CreateApiError(UnexpectedError)
+	}
+
+	err = unzip(zipPath, extractPath)
+	if err != nil {
+		logRequest(c, err)
+		return CreateApiError(UnexpectedError)
+	}
 
 	jsonSuccess(c, map[string]any{})
+	return nil
+}
+
+func unzip(src, dest string) error {
+	r, err := zip.OpenReader(src)
+	if err != nil {
+		return err
+	}
+	defer r.Close()
+
+	os.MkdirAll(dest, 0755)
+
+	// Closure to address file descriptors issue with all the deferred .Close() methods
+	extractAndWriteFile := func(f *zip.File) error {
+		rc, err := f.Open()
+		if err != nil {
+			return err
+		}
+		defer rc.Close()
+
+		path := strings.ReplaceAll(f.Name, "\\", "/")
+		path = filepath.Join(dest, path)
+
+		// Check for ZipSlip (Directory traversal)
+		if !strings.HasPrefix(path, filepath.Clean(dest)+string(os.PathSeparator)) {
+			return fmt.Errorf("illegal file path: %s", path)
+		}
+
+		if f.FileInfo().IsDir() {
+			err := os.MkdirAll(path, 0755)
+			if err != nil {
+				return err
+			}
+		} else {
+			err := os.MkdirAll(filepath.Dir(path), 0755)
+			if err != nil {
+				return err
+			}
+
+			f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0755)
+			if err != nil {
+				return err
+			}
+			defer f.Close()
+
+			_, err = io.Copy(f, rc)
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+
+	for _, f := range r.File {
+		err := extractAndWriteFile(f)
+		if err != nil {
+			return err
+		}
+	}
+
 	return nil
 }
