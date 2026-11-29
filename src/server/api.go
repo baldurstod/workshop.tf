@@ -88,8 +88,8 @@ func apiGetItems(c *gin.Context) apiError {
 		return CreateApiError(UnexpectedError)
 	}
 
-	for i := range files {
-		files[i].PreviewUrl = strings.Replace(files[i].PreviewUrl, ugcUrlPrefix, "/", 1)
+	for _, file := range files {
+		file.PreviewUrl = strings.Replace(file.PreviewUrl, ugcUrlPrefix, "/", 1)
 	}
 
 	jsonSuccess(c, map[string]any{"items": files})

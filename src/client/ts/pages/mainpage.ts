@@ -1,6 +1,7 @@
 import { CanvasAttributes, CanvasLayout, CanvasView, Graphics } from 'harmony-3d';
 import { Page, ShortcutHandler } from 'harmony-browser-utils';
 import { CompoundInputElement, createElement, createShadowRoot, createTextInput, hide, I18n, show } from 'harmony-ui';
+import { Map2 } from 'harmony-utils';
 import { ItemFilterAttribute, STEAM_WORKSHOP_URL, Tf2CharacterManager, Tf2CharacterToClass, Tf2ItemManager, Tf2ItemTemplate, Tf2LoadoutController } from 'loadout';
 import mainCSS from '../../css/main.css';
 import { LOADOUT_LAYOUT, MAIN_CANVAS } from '../constants';
@@ -13,7 +14,7 @@ export class MainPage extends Page {
 	#mainCanvas: CanvasAttributes | null = null;
 	#htmlCanvas!: HTMLCanvasElement;
 	#itemsInitialized = false;
-	#htmlItems = new Map<string, HTMLElement>();
+	#htmlItems = new Map2<string, number, HTMLElement>();
 	#imgIntersectionObserver: IntersectionObserver;
 	#images = new Map<HTMLImageElement, string>();
 
@@ -129,7 +130,7 @@ export class MainPage extends Page {
 	}
 
 	#refreshItems(): void {
-		for (const [, htmlItem] of this.#htmlItems) {
+		for (const [, , htmlItem] of this.#htmlItems) {
 			hide(htmlItem);
 		}
 
@@ -146,8 +147,8 @@ export class MainPage extends Page {
 
 		let row = 0;
 		let column = 0;
-		for (const [id, item] of items) {
-			let htmlItem = this.#htmlItems.get(id);
+		for (const [id, style, item] of items) {
+			let htmlItem = this.#htmlItems.get(id, style);
 			if (htmlItem) {
 				//this.#htmlItemsContainer?.append(htmlItem);
 				show(htmlItem);
@@ -184,7 +185,7 @@ export class MainPage extends Page {
 				this.#imgIntersectionObserver.observe(img);
 				this.#images.set(img, item.imageInventory ?? '');
 
-				this.#htmlItems.set(id, htmlItem);
+				this.#htmlItems.set(id, style, htmlItem);
 			}
 			htmlItem?.classList.remove('conflicting');
 
@@ -200,7 +201,7 @@ export class MainPage extends Page {
 				htmlItem?.classList.add('item-selected');
 			} else {
 				htmlItem?.classList.remove('item-selected');
-				if (conflictingItems.has(id)) {
+				if (conflictingItems.has(id, style)) {
 					htmlItem?.classList.add('conflicting');
 				}
 			}
@@ -221,7 +222,7 @@ export class MainPage extends Page {
 	#handleItemsScroll(): void {
 		const scrollTop = this.#htmlItemList!.scrollTop;
 
-		for (const [, item] of this.#htmlItems) {
+		for (const [, , item] of this.#htmlItems) {
 			const itemTop = Number(item.getAttribute('top'));
 			if (itemTop + 200 > scrollTop && itemTop < scrollTop + this.#htmlItemList!.clientHeight) {
 				this.#htmlItemList!.append(item);
