@@ -18,10 +18,11 @@ CREATE TABLE published_files (
 
 CREATE TABLE uploaded_files (
 	id SERIAL,
-	publishedfileid TEXT PRIMARY KEY,
+	publishedfileid TEXT,
 	style INTEGER NOT NULL,
 	title TEXT NOT NULL,
 	time_uploaded TIMESTAMPTZ NOT NULL,
 	time_updated TIMESTAMPTZ NOT NULL,
-	disabled BOOLEAN DEFAULT false
+	disabled BOOLEAN DEFAULT false,
+	PRIMARY KEY (publishedfileid, style)
 );

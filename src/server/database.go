@@ -295,7 +295,7 @@ func getItemTitle(publishedfileid string) (string, error) {
 	return title, nil
 }
 
-func insertItemStyle(creator string, publishedfileid string, style uint, title string) error {
+func insertItemStyle(publishedfileid string, style uint, title string) error {
 	if db == nil {
 		return errors.New("database is not initialized. Did you forgot to init postgre ?")
 	}
@@ -311,7 +311,7 @@ func insertItemStyle(creator string, publishedfileid string, style uint, title s
 
 	_, err = db.Exec(`INSERT INTO uploaded_files (publishedfileid, style, title, time_uploaded, time_updated, disabled)
 	VALUES ($1, $2, $3, $4, $5, false)
-	ON CONFLICT (publishedfileid) DO UPDATE SET
+	ON CONFLICT (publishedfileid, style) DO UPDATE SET
 	style = $2,
 	title = $3,
 	time_updated = $5,

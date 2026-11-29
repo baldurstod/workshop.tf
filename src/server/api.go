@@ -211,7 +211,7 @@ func apiUploadItem(c *gin.Context, s sessions.Session, params map[string]any) ap
 		return CreateApiError(UnexpectedError)
 	}
 
-	err = insertItemStyle(steamId64, publishedfileid, style, title)
+	err = insertItemStyle(publishedfileid, style, title)
 	if err != nil {
 		logRequest(c, err)
 		return CreateApiError(UnexpectedError)
