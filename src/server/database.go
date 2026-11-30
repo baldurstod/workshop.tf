@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	workshop "github.com/baldurstod/go-steam-workshop"
@@ -15,7 +16,7 @@ import (
 
 var db *sql.DB
 
-func initItemsDB(config Database) {
+func InitItemsDB(config Database) {
 	db = openPostgre(config.Datasource)
 }
 
@@ -193,7 +194,7 @@ func getCreatorItems(appId uint, creator string) ([]WorkshopItemSummary, error) 
 		return nil, errors.New("database is not initialized. Did you forgot to init postgre ?")
 	}
 
-	files, err := workshop.GetPublishedFiles(db, appId, workshop.FileParams{Filter: workshop.FileFilter{Creator: creator, Types: []string{"Model"}}})
+	files, err := getPublishedFiles(db, appId, workshop.FileParams{Filter: workshop.FileFilter{Creator: creator, Types: []string{"Model"}}})
 
 	items := []WorkshopItemSummary{}
 	for _, file := range files {
@@ -201,8 +202,102 @@ func getCreatorItems(appId uint, creator string) ([]WorkshopItemSummary, error) 
 	}
 
 	return items, err
-
 }
+
+func getPublishedFiles(db *sql.DB, appId uint, params workshop.FileParams) ([]workshop.WorkshopFileSummary, error) {
+	if db == nil {
+		return nil, errors.New("database is not initialized. Did you forgot to init postgre ?")
+	}
+
+	sortField, found := sortFields[params.Sort.Field]
+	if !found {
+		sortField = "time_created"
+	}
+
+	var sortDirection = "desc"
+	if params.Sort.Ascending {
+		sortDirection = "asc"
+	}
+
+	valueIndex := 2
+
+	values := []any{appId}
+	creatorPredicate := ""
+	if params.Filter.Name != "" {
+		creatorPredicate = " AND title ILIKE $" + strconv.Itoa(valueIndex)
+		valueIndex++
+		values = append(values, "%"+strings.ReplaceAll(strings.ReplaceAll(params.Filter.Name, "%", `\%`), "_", `\_`)+"%")
+	}
+
+	if params.Filter.Creator != "" {
+		creatorPredicate = " AND (published_files.creator = $" + strconv.Itoa(valueIndex) + " OR cocreators.creator = $" + strconv.Itoa(valueIndex) + " )"
+		valueIndex++
+		values = append(values, params.Filter.Creator)
+	}
+
+	keys := []string{}
+	for _, v := range params.Filter.Tags {
+		keys = append(keys, " AND $"+strconv.Itoa(valueIndex)+"=ANY(tags)")
+		values = append(values, v)
+		valueIndex++
+	}
+
+	tagsPredicate := strings.Join(keys, "")
+
+	types := []string{}
+	typesPredicate := ""
+	if len(params.Filter.Types) > 0 {
+		for _, v := range params.Filter.Types {
+			types = append(types, " OR $"+strconv.Itoa(valueIndex)+"=ANY(tags)")
+			values = append(values, v)
+			valueIndex++
+		}
+		typesPredicate = " AND ( TRUE " + strings.Join(types, "") + ") "
+	}
+
+	query := `SELECT published_files.publishedfileid, published_files.creator, title, preview_url, time_created, time_updated, subscriptions, array_to_json(tags)
+	FROM published_files LEFT JOIN cocreators ON published_files.publishedfileid = cocreators.publishedfileid
+	WHERE disabled = false AND consumer_appid = $1` + creatorPredicate + tagsPredicate + typesPredicate + ` ORDER BY ` + sortField + ` ` + sortDirection + ` LIMIT(50000);` // TODO: set limit as a param
+
+	res, err := db.Query(query, values...)
+	if err != nil {
+		return nil, fmt.Errorf("failed to execute query "+query+"in getPublishedFiles: <%w>", err)
+	}
+	defer res.Close()
+
+	result := []workshop.WorkshopFileSummary{}
+
+	for res.Next() {
+		var publishedfileid string
+		var creator string
+		var title string
+		var fileUrl string
+		var timeCreated uint64
+		var timeUpdated uint64
+		var subscriptions uint64
+		var tags string
+
+		err = res.Scan(&publishedfileid, &creator, &title, &fileUrl, &timeCreated, &timeUpdated, &subscriptions, &tags)
+		if err != nil {
+			return nil, fmt.Errorf("failed to scan row in getPublishedFiles: <%w>", err)
+		}
+		var arr []string
+		err = json.Unmarshal([]byte(tags), &arr)
+		if err != nil {
+			return nil, fmt.Errorf("failed to unmarshal tags: <%w>", err)
+		}
+
+		result = append(result, workshop.WorkshopFileSummary{publishedfileid, creator, title, fileUrl, timeCreated, timeUpdated, subscriptions, arr})
+	}
+
+	// Check if we have an error
+	if err := res.Err(); err != nil {
+		return nil, fmt.Errorf("failed to get next row in getPublishedFiles: <%w>", err)
+	}
+
+	return result, nil
+}
+
 func getCreatorUploadedItems(creator string) ([]UploadedItem, error) {
 	if db == nil {
 		return nil, errors.New("database is not initialized. Did you forgot to init postgre ?")

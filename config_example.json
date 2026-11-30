@@ -12,6 +12,7 @@
 		"session_name": "session"
 	},
 	"steam": {
+		"api_key": "",
 		"db": {
 			"datasource": "postgres://user:pass@localhost/db_name"
 		}

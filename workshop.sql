@@ -18,11 +18,19 @@ CREATE TABLE published_files (
 
 CREATE TABLE uploaded_files (
 	id SERIAL,
-	publishedfileid TEXT,
+	publishedfileid TEXT NOT NULL,
 	style INTEGER NOT NULL,
 	title TEXT NOT NULL,
 	time_uploaded TIMESTAMPTZ NOT NULL,
 	time_updated TIMESTAMPTZ NOT NULL,
 	disabled BOOLEAN DEFAULT false,
 	PRIMARY KEY (publishedfileid, style)
+);
+
+CREATE TABLE cocreators (
+	id SERIAL,
+	publishedfileid TEXT NOT NULL,
+	creator TEXT NOT NULL,
+	time_updated TIMESTAMPTZ NOT NULL,
+	PRIMARY KEY (publishedfileid, creator)
 );
