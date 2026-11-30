@@ -3,7 +3,7 @@ module workshop.tf
 go 1.27.3
 
 require (
-	github.com/baldurstod/go-steam-workshop v0.0.0-20261129233329-9dc4aa280a8c
+	github.com/baldurstod/go-steam-workshop v0.0.0-20261130161255-f6cb71ab2b43
 	github.com/gin-contrib/cors v1.7.9
 	github.com/gin-contrib/sessions v1.1.2
 	github.com/gin-gonic/gin v1.12.0

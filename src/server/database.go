@@ -16,7 +16,7 @@ import (
 
 var db *sql.DB
 
-func InitItemsDB(config Database) {
+func initItemsDB(config Database) {
 	db = openPostgre(config.Datasource)
 }
 
@@ -64,7 +64,7 @@ func insertItem(item map[string]any) (bool, error) {
 
 	row := db.QueryRow(`SELECT time_updated from items where publishedfileid = $1;`, fileId)
 
-	var timeUpdated uint64
+	var timeUpdated time.Time
 
 	err = row.Scan(&timeUpdated)
 	if err != nil && err != sql.ErrNoRows {
@@ -163,8 +163,8 @@ func getItems(params itemParams) ([]WorkshopItemSummary, error) {
 		var style uint
 		var title string
 		var fileUrl string
-		var timeCreated uint64
-		var timeUpdated uint64
+		var timeCreated time.Time
+		var timeUpdated time.Time
 		var subscriptions uint64
 		var tags string
 
@@ -255,7 +255,7 @@ func getPublishedFiles(db *sql.DB, appId uint, params workshop.FileParams) ([]wo
 		typesPredicate = " AND ( TRUE " + strings.Join(types, "") + ") "
 	}
 
-	query := `SELECT published_files.publishedfileid, published_files.creator, title, preview_url, time_created, time_updated, subscriptions, array_to_json(tags)
+	query := `SELECT published_files.publishedfileid, published_files.creator, title, preview_url, published_files.time_created, published_files.time_updated, subscriptions, array_to_json(tags)
 	FROM published_files LEFT JOIN cocreators ON published_files.publishedfileid = cocreators.publishedfileid
 	WHERE disabled = false AND consumer_appid = $1` + creatorPredicate + tagsPredicate + typesPredicate + ` ORDER BY ` + sortField + ` ` + sortDirection + ` LIMIT(50000);` // TODO: set limit as a param
 
@@ -272,8 +272,8 @@ func getPublishedFiles(db *sql.DB, appId uint, params workshop.FileParams) ([]wo
 		var creator string
 		var title string
 		var fileUrl string
-		var timeCreated uint64
-		var timeUpdated uint64
+		var timeCreated time.Time
+		var timeUpdated time.Time
 		var subscriptions uint64
 		var tags string
 
@@ -384,7 +384,7 @@ func getItemTitle(publishedfileid string) (string, error) {
 
 	err := row.Scan(&title)
 	if err != nil {
-		return "", fmt.Errorf("failed to scan row in FindMockupStyles: <%w>", err)
+		return "", fmt.Errorf("failed to scan row in getItemTitle: <%w>", err)
 	}
 
 	return title, nil
@@ -423,4 +423,41 @@ func insertItemStyle(publishedfileid string, style uint, title string) error {
 	}
 
 	return nil
+}
+
+func getOutdatedCoCreators() (string, error) {
+	if db == nil {
+		return "", errors.New("database is not initialized. Did you forgot to init postgre ?")
+	}
+
+	query := `
+	SELECT published_files.publishedfileid
+	FROM published_files LEFT JOIN cocreators
+	ON published_files.publishedfileid = cocreators.publishedfileid
+	WHERE published_files.time_updated > cocreators.time_updated OR cocreators.time_updated IS NULL
+	AND (
+		'Sniper' = ANY(tags)
+		OR 'Pyro' = ANY(tags)
+		OR 'Spy' = ANY(tags)
+		OR 'Scout' = ANY(tags)
+		OR 'Soldier' = ANY(tags)
+		OR 'Demoman' = ANY(tags)
+		OR 'Engineer' = ANY(tags)
+		OR 'Medic' = ANY(tags)
+		OR 'Heavy' = ANY(tags)
+	) AND 'Certified Compatible' = ANY(tags)
+	ORDER BY published_files.time_updated DESC
+	LIMIT(1)
+	;
+	`
+	row := db.QueryRow(query)
+
+	var publishedfileid string
+
+	err := row.Scan(&publishedfileid)
+	if err != nil {
+		return "", fmt.Errorf("failed to scan row in getOutdatedCoCreators: <%w>", err)
+	}
+
+	return publishedfileid, nil
 }

@@ -22,6 +22,8 @@ func main() {
 	initsessionsDB(config.Sessions.DB)
 	defer closePostgre()
 
+	runWorkshopTasks()
+
 	startServer(*config)
 }
 

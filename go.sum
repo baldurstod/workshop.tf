@@ -2,6 +2,8 @@ github.com/antonlindstrom/pgstore v0.0.0-20220421113606-e3a6e3fed12a h1:dIdcLbck
 github.com/antonlindstrom/pgstore v0.0.0-20220421113606-e3a6e3fed12a/go.mod h1:Sdr/tmSOLEnncCuXS5TwZRxuk7deH1WXVY8cve3eVBM=
 github.com/baldurstod/go-steam-workshop v0.0.0-20261129233329-9dc4aa280a8c h1:Twkq/mIKtw/ff/Q5On5lqYvFPFrdiZr1D0cJsltOmko=
 github.com/baldurstod/go-steam-workshop v0.0.0-20261129233329-9dc4aa280a8c/go.mod h1:HcqqEY6QbQrNjd2pcdnXQdWycQan4fetzbqCjElR2YM=
+github.com/baldurstod/go-steam-workshop v0.0.0-20261130161255-f6cb71ab2b43 h1:LZrsZTKVmV/+FwkLgnbZzQRK5Eoc7DLjpQylBJ+UYWY=
+github.com/baldurstod/go-steam-workshop v0.0.0-20261130161255-f6cb71ab2b43/go.mod h1:HcqqEY6QbQrNjd2pcdnXQdWycQan4fetzbqCjElR2YM=
 github.com/bytedance/gopkg v0.1.4 h1:oZnQwnX82KAIWb7033bEwtxvTqXcYMxDBaQxo5JJHWM=
 github.com/bytedance/gopkg v0.1.4/go.mod h1:v1zWfPm21Fb+OsyXN2VAHdL6TBb2L88anLQgdyje6R4=
 github.com/bytedance/sonic v1.15.2 h1:90H+rcF/FwLXwfB1cudOLq/je83n683Utf4Cbp0xHCo=

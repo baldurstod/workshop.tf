@@ -1,12 +1,14 @@
 package main
 
+import "time"
+
 type WorkshopItem struct {
 	Publishedfileid            string        `json:"publishedfileid" mapstructure:"publishedfileid"`
 	Creator                    string        `json:"creator" mapstructure:"creator"`
 	Style                      uint          `json:"style" mapstructure:"style"`
 	Title                      string        `json:"title" mapstructure:"title"`
-	TimeCreated                uint64        `json:"time_created" mapstructure:"time_created"`
-	TimeUpdated                uint64        `json:"time_updated" mapstructure:"time_updated"`
+	TimeCreated                time.Time     `json:"time_created" mapstructure:"time_created"`
+	TimeUpdated                time.Time     `json:"time_updated" mapstructure:"time_updated"`
 	Tags                       []WorkshopTag `json:"tags" mapstructure:"tags"`
 	FileSize                   string        `json:"file_size" mapstructure:"file_size"`
 	FileUrl                    string        `json:"file_url" mapstructure:"file_url"`
@@ -23,15 +25,15 @@ type WorkshopTag struct {
 }
 
 type WorkshopItemSummary struct {
-	Publishedfileid string   `json:"publishedfileid"`
-	Creator         string   `json:"creator"`
-	Style           uint     `json:"style"`
-	Title           string   `json:"title"`
-	PreviewUrl      string   `json:"preview_url"`
-	TimeCreated     uint64   `json:"time_created"`
-	TimeUpdated     uint64   `json:"time_updated"`
-	Subscriptions   uint64   `json:"subscriptions"`
-	Tags            []string `json:"tags"`
+	Publishedfileid string    `json:"publishedfileid"`
+	Creator         string    `json:"creator"`
+	Style           uint      `json:"style"`
+	Title           string    `json:"title"`
+	PreviewUrl      string    `json:"preview_url"`
+	TimeCreated     time.Time `json:"time_created"`
+	TimeUpdated     time.Time `json:"time_updated"`
+	Subscriptions   uint64    `json:"subscriptions"`
+	Tags            []string  `json:"tags"`
 }
 
 type UploadedItem struct {
