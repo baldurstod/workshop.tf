@@ -6,6 +6,7 @@ type Config struct {
 	Steam         `json:"steam"`
 	Upload        `json:"upload"`
 	ServerAddress string `json:"server_address"`
+	EnableTasks   bool   `json:"enable_tasks"`
 }
 
 type HTTPS struct {

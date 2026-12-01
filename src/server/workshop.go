@@ -108,8 +108,8 @@ func updateCoCreators() error {
 			return err
 		}
 
-		// Sleep 20 second to avoid 429 too many requests
-		time.Sleep(20 * time.Second)
+		// Sleep 30 second to avoid 429 too many requests
+		time.Sleep(30 * time.Second)
 	}
 }
 

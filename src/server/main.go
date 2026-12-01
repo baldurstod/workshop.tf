@@ -22,7 +22,9 @@ func main() {
 	initsessionsDB(config.Sessions.DB)
 	defer closePostgre()
 
-	runWorkshopTasks()
+	if config.EnableTasks {
+		runWorkshopTasks()
+	}
 
 	startServer(*config)
 }

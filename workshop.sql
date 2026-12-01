@@ -34,3 +34,13 @@ CREATE TABLE cocreators (
 	time_updated TIMESTAMPTZ NOT NULL,
 	PRIMARY KEY (publishedfileid, creator)
 );
+
+select a.publishedfileid from uploaded_files as a left outer join published_files as b on a.publishedfileid = b.publishedfileid;
+select count(*) from uploaded_files;
+select count(*) from uploaded_files as a left outer join published_files as b on a.publishedfileid = b.publishedfileid where b.title is not null;
+select a.publishedfileid from uploaded_files as a left outer join published_files as b on a.publishedfileid = b.publishedfileid where b.title is not null;
+
+update uploaded_files as a set title = (select title from published_files where publishedfileid = a.publishedfileid)
+where publishedfileid in (select a.publishedfileid from uploaded_files as a left outer join published_files as b on a.publishedfileid = b.publishedfileid where b.title is not null);
+
+select count(*) from (select publishedfileid  from cocreators group by publishedfileid);
