@@ -79,9 +79,7 @@ func updateCoCreatorsTask() {
 }
 
 func refreshItems(full bool, queryType steamworkshop.EPublishedFileQueryType) ([]string, error) {
-	//return steamworkshop.RefreshPublishedFiles(context.TODO(), db, config.ApiKey, 440, full,
-	ctx, _ := context.WithTimeout(context.Background(), 2*time.Second)
-	return steamworkshop.RefreshPublishedFiles(ctx, db, config.ApiKey, 440, full,
+	return steamworkshop.RefreshPublishedFiles(context.TODO(), db, config.ApiKey, 440, full,
 		steamworkshop.WithQueryType(queryType),
 		steamworkshop.WithFileType(steamworkshop.K_PFI_MatchingFileType_Items),
 		steamworkshop.WithReturnPreviews(),
