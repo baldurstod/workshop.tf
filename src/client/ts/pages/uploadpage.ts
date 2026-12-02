@@ -132,7 +132,7 @@ export class UploadPage extends Page {
 						$click: () => this.#steamSignin(),
 					}),
 				}),
-				this.#htmlItemList = createElement('div', { hidden: true, }),
+				this.#htmlItemList = createElement('div', { class:'items', hidden: true, }),
 				this.#htmlStyleSelector = createElement('div', {
 					class: 'select-style',
 					hidden: true,

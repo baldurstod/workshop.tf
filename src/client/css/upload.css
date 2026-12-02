@@ -9,15 +9,29 @@
 	cursor: pointer;
 }
 
+.items {
+	display: flex;
+	flex-wrap: wrap;
+	overflow: auto;
+	justify-content: center;
+}
+
 .item {
 	display: flex;
 	align-items: center;
 	gap: 0.5rem;
 	font-size: 2rem;
+	width: 30rem;
 }
 
 .item img {
 	width: 10rem;
+}
+
+.item span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	text-wrap: nowrap;
 }
 
 .upload {
@@ -58,8 +72,11 @@
 	display: flex;
 	flex-direction: column;
 	cursor: pointer;
-	background-color: blueviolet;
+	background-color: var(--accent-primary);
 	height: 3rem;
+	justify-content: center;
+	padding: 0.5rem;
+	font-size: 1.2rem;
 }
 
 .style-title {
@@ -68,7 +85,7 @@
 }
 
 .back-button {
-	background-color: aqua;
+	background-color: var(--background-tertiary);
 	padding: 0.5rem;
 	cursor: pointer;
 }
