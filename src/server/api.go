@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"encoding/base64"
 	"encoding/gob"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -16,11 +17,16 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/baldurstod/vdf"
 	"github.com/gin-contrib/sessions"
 	"github.com/gin-gonic/gin"
 )
 
 var _ = registerToken()
+
+const MAX_WRITTEN_DATAS = 50000000
+const MAX_WRITTEN_FILES = 200
+const MANIFEST = "manifest.txt"
 
 func registerToken() bool {
 	gob.Register(map[string]any{})
@@ -217,7 +223,7 @@ func apiUploadItem(c *gin.Context, s sessions.Session, params map[string]any) ap
 		return CreateApiError(UnexpectedError)
 	}
 
-	err = unzip(zipPath, extractPath)
+	err = unzip(zipPath, extractPath, publishedfileid)
 	if err != nil {
 		logRequest(c, err)
 		return CreateApiError(UnexpectedError)
@@ -227,7 +233,7 @@ func apiUploadItem(c *gin.Context, s sessions.Session, params map[string]any) ap
 	return nil
 }
 
-func unzip(src, dest string) error {
+func unzip(src string, dest string, publishedfileid string) error {
 	r, err := zip.OpenReader(src)
 	if err != nil {
 		return err
@@ -236,53 +242,196 @@ func unzip(src, dest string) error {
 
 	os.MkdirAll(dest, 0755)
 
-	// Closure to address file descriptors issue with all the deferred .Close() methods
-	extractAndWriteFile := func(f *zip.File) error {
-		rc, err := f.Open()
-		if err != nil {
-			return err
-		}
-		defer rc.Close()
+	var totalWrittenBytes int64 = 0
+	var totalWrittenFiles int = 0
 
-		path := strings.ReplaceAll(f.Name, "\\", "/")
-		path = filepath.Join(dest, path)
-
-		// Check for ZipSlip (Directory traversal)
-		if !strings.HasPrefix(path, filepath.Clean(dest)+string(os.PathSeparator)) {
-			return fmt.Errorf("illegal file path: %s", path)
-		}
-
-		if f.FileInfo().IsDir() {
-			err := os.MkdirAll(path, 0755)
+	for _, f := range r.File {
+		if f.Name == MANIFEST {
+			// Process the manifest
+			err := writeManifest(dest, f, publishedfileid)
 			if err != nil {
 				return err
 			}
 		} else {
-			err := os.MkdirAll(filepath.Dir(path), 0755)
-			if err != nil {
-				return err
+			// Extract the game files
+			switch filepath.Ext(f.Name) {
+			case ".vmt", ".vtf", ".mdl", ".vvd", ".vtx":
+				written, err := extractAndWriteFile(dest, f)
+				if err != nil {
+					return err
+				}
+				totalWrittenBytes += written
+				totalWrittenFiles++
+				if totalWrittenBytes > MAX_WRITTEN_DATAS {
+					return fmt.Errorf("too much data written %d", totalWrittenBytes)
+				}
+				if totalWrittenFiles > MAX_WRITTEN_FILES {
+					return fmt.Errorf("too much files written %d", totalWrittenFiles)
+				}
 			}
-
-			f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0755)
-			if err != nil {
-				return err
-			}
-			defer f.Close()
-
-			_, err = io.Copy(f, rc)
-			if err != nil {
-				return err
-			}
-		}
-		return nil
-	}
-
-	for _, f := range r.File {
-		err := extractAndWriteFile(f)
-		if err != nil {
-			return err
 		}
 	}
 
 	return nil
+}
+
+func extractAndWriteFile(dest string, f *zip.File) (written int64, err error) {
+	rc, err := f.Open()
+	if err != nil {
+		return 0, err
+	}
+	defer rc.Close()
+
+	path := strings.ReplaceAll(f.Name, "\\", "/")
+	path = filepath.Join(dest, path)
+
+	// Check for ZipSlip (Directory traversal)
+	if !strings.HasPrefix(path, filepath.Clean(dest)+string(os.PathSeparator)) {
+		return 0, fmt.Errorf("illegal file path: %s", path)
+	}
+
+	if f.FileInfo().IsDir() {
+		err := os.MkdirAll(path, 0755)
+		if err != nil {
+			return 0, err
+		}
+		return 0, nil
+	} else {
+		err := os.MkdirAll(filepath.Dir(path), 0755)
+		if err != nil {
+			return 0, err
+		}
+
+		f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0755)
+		if err != nil {
+			return 0, err
+		}
+		defer f.Close()
+
+		written, err := io.Copy(f, rc)
+		if err != nil {
+			return 0, err
+		}
+		return written, nil
+	}
+}
+
+func writeManifest(dest string, f *zip.File, publishedfileid string) (err error) {
+	rc, err := f.Open()
+	if err != nil {
+		return err
+	}
+	defer rc.Close()
+
+	buf, err := io.ReadAll(rc)
+	if err != nil {
+		return err
+	}
+
+	vdf := vdf.VDF{}
+	root := vdf.Parse(([]byte)(buf), nil)
+
+	j, err := ManifestToJson(&root)
+	if err != nil {
+		return err
+	}
+
+	out, err := json.Marshal(j)
+	if err != nil {
+		return err
+	}
+
+	os.WriteFile(filepath.Join(dest, publishedfileid+".json"), out, 0666)
+
+	return nil
+}
+
+func ManifestToJson(root *vdf.KeyValue) (map[string]any, error) {
+	itemSchema, err := root.GetSubElement([]string{"asset", "ImportSession", "ItemSchema"})
+	if err != nil {
+		return nil, err
+	}
+
+	// Name
+	name, err := itemSchema.GetString("import_name")
+	if err != nil {
+		return nil, err
+	}
+
+	// Use by classes
+	usedByClasses := []string{}
+	used, err := itemSchema.GetStringMap("used_by_classes")
+	if err == nil {
+		for key, value := range *used {
+			if value == "1" {
+				usedByClasses = append(usedByClasses, key)
+
+			}
+		}
+	}
+
+	// capabilities
+	paintable := false
+	if kv, err := itemSchema.GetSubElement([]string{"capabilities", "paintable"}); err == nil {
+		if s, err := kv.ToString(); err == nil {
+			if s == "1" {
+				paintable = true
+			}
+		}
+	}
+
+	// model player
+	modelPlayer, err := itemSchema.GetString("model_player")
+
+	// model player per class
+	modelPlayerPerClass := map[string]string{}
+	models, err := itemSchema.GetStringMap("model_player_per_class")
+	if err == nil {
+		for key, value := range *models {
+			modelPlayerPerClass[key] = value
+		}
+	}
+
+	// Use by classes
+	playerBodygroups := map[string]string{}
+	bodygroups, err := itemSchema.GetSubElementStringMap([]string{"visuals", "player_bodygroups"})
+	if err == nil {
+		for key, value := range *bodygroups {
+			if value == "1" {
+				//playerBodygroups = append(playerBodygroups, key)
+				playerBodygroups[key] = "1"
+			}
+		}
+	}
+
+	// prefabs
+	prefab, err := itemSchema.GetString("prefab")
+	if err == nil {
+		for _, prefab := range strings.Split(prefab, " ") {
+			switch prefab {
+			case "hat":
+				playerBodygroups["hat"] = "1"
+			case "score_reward_hat":
+				playerBodygroups["hat"] = "1"
+				playerBodygroups["headphones"] = "1"
+			case "backpack":
+				playerBodygroups["backpack"] = "1"
+				playerBodygroups["medic_backpack"] = "1"
+			case "grenades":
+				playerBodygroups["grenades"] = "1"
+			}
+		}
+	}
+
+	return map[string]any{
+		"result": 1,
+		"item": map[string]any{
+			"name":                   name,
+			"used_by_classes":        usedByClasses,
+			"paintable":              paintable,
+			"model_player":           modelPlayer,
+			"model_player_per_class": modelPlayerPerClass,
+			"player_bodygroups":      playerBodygroups,
+		},
+	}, nil
 }
