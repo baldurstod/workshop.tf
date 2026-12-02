@@ -5,6 +5,7 @@ import { Map2 } from 'harmony-utils';
 import { ItemFilterAttribute, STEAM_WORKSHOP_URL, Tf2CharacterManager, Tf2CharacterToClass, Tf2ItemManager, Tf2ItemTemplate, Tf2LoadoutController } from 'loadout';
 import mainCSS from '../../css/main.css';
 import { LOADOUT_LAYOUT, MAIN_CANVAS } from '../constants';
+import { Controller } from '../controller';
 import { loadoutScene } from '../loadout/scene';
 
 export class MainPage extends Page {
@@ -38,6 +39,7 @@ export class MainPage extends Page {
 	}
 
 	override async activated(): Promise<void> {
+		Controller.dispatchEvent('pageactivated', { detail: 'main' });
 		this.#initItems();
 		this.#htmlNameFilter?.focus();
 	}

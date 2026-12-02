@@ -28,6 +28,8 @@
 		"#uploading%": "Envoi en cours${uploading}",
 		"#success": "Succès",
 		"#failure": "Échec",
+		"#item_list": "Liste de cosmétiques",
+		"#upload_your_items": "Envoyer vos cosmétiques",
 		"": ""
 	}
 }

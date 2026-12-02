@@ -28,6 +28,8 @@
 		"#uploading%": "Uploading${uploading}",
 		"#success": "Success",
 		"#failure": "Failure",
+		"#item_list": "Item list",
+		"#upload_your_items": "Upload your items",
 		"": ""
 	}
 }

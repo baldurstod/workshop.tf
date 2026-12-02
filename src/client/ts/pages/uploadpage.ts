@@ -3,8 +3,10 @@ import { Page, ShortcutHandler } from 'harmony-browser-utils';
 import { JSONObject } from 'harmony-types';
 import { createElement, createShadowRoot, defineHarmonyInput, display, HarmonyEventListener, hide, HTMLHarmonyInputElement, show, updateElement } from 'harmony-ui';
 import { fetchApi, fileToBase64 } from 'harmony-utils';
-import { Tf2CharacterManager, Tf2CharacterToClass, Tf2Class, Tf2ItemTemplate, WORKSHOP_UGC_IMG_PREFIX, WORKSHOP_URL } from 'loadout';
+import { Tf2CharacterManager, Tf2CharacterToClass, Tf2Class, Tf2ItemTemplate, WORKSHOP_UGC_IMG_PREFIX } from 'loadout';
 import uploadCSS from '../../css/upload.css';
+import { WORKSHOP_URL } from '../constants';
+import { Controller } from '../controller';
 import { loadoutScene } from '../loadout/scene';
 
 type Stage = 'unlogged' | 'logged' | 'selectstyle' | 'uploading';
@@ -66,6 +68,7 @@ export class UploadPage extends Page {
 	}
 
 	override async activated(): Promise<void> {
+		Controller.dispatchEvent('pageactivated', { detail: 'upload' });
 		const { response } = await fetchApi<JSONObject>(WORKSHOP_URL, 'get-my-items', 1);
 
 		if (response.success) {
@@ -132,7 +135,7 @@ export class UploadPage extends Page {
 						$click: () => this.#steamSignin(),
 					}),
 				}),
-				this.#htmlItemList = createElement('div', { class:'items', hidden: true, }),
+				this.#htmlItemList = createElement('div', { class: 'items', hidden: true, }),
 				this.#htmlStyleSelector = createElement('div', {
 					class: 'select-style',
 					hidden: true,
