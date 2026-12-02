@@ -390,7 +390,7 @@ func getItemTitle(publishedfileid string) (string, error) {
 	return title, nil
 }
 
-func insertItemStyle(publishedfileid string, style uint, title string) error {
+func insertItemStyle(publishedfileid string, style uint, title string, uploaded time.Time) error {
 	if db == nil {
 		return errors.New("database is not initialized. Did you forgot to init postgre ?")
 	}
@@ -414,7 +414,7 @@ func insertItemStyle(publishedfileid string, style uint, title string) error {
 		publishedfileid,
 		style,
 		title,
-		time.Now(),
+		uploaded,
 		time.Now(),
 	)
 
