@@ -425,13 +425,13 @@ func insertItemStyle(publishedfileid string, style uint, title string) error {
 	return nil
 }
 
-func getOutdatedCoCreators() (string, error) {
+func getOutdatedCoCreators() (string, string, error) {
 	if db == nil {
-		return "", errors.New("database is not initialized. Did you forgot to init postgre ?")
+		return "", "", errors.New("database is not initialized. Did you forgot to init postgre ?")
 	}
 
 	query := `
-	SELECT published_files.publishedfileid
+	SELECT published_files.publishedfileid, published_files.creator
 	FROM published_files LEFT JOIN cocreators
 	ON published_files.publishedfileid = cocreators.publishedfileid
 	WHERE published_files.time_updated > cocreators.time_updated OR cocreators.time_updated IS NULL
@@ -453,11 +453,12 @@ func getOutdatedCoCreators() (string, error) {
 	row := db.QueryRow(query)
 
 	var publishedfileid string
+	var creator string
 
-	err := row.Scan(&publishedfileid)
+	err := row.Scan(&publishedfileid, &creator)
 	if err != nil {
-		return "", fmt.Errorf("failed to scan row in getOutdatedCoCreators: <%w>", err)
+		return "", "", fmt.Errorf("failed to scan row in getOutdatedCoCreators: <%w>", err)
 	}
 
-	return publishedfileid, nil
+	return publishedfileid, creator, nil
 }

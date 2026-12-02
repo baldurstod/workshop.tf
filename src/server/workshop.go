@@ -92,7 +92,7 @@ func refreshItems(full bool, queryType steamworkshop.EPublishedFileQueryType) ([
 
 func updateCoCreators() error {
 	for {
-		publishedfileid, err := getOutdatedCoCreators()
+		publishedfileid, creator, err := getOutdatedCoCreators()
 
 		if err == sql.ErrNoRows {
 			return nil
@@ -101,7 +101,7 @@ func updateCoCreators() error {
 			return err
 		}
 
-		err = UpdateItemCoCreators(publishedfileid)
+		err = UpdateItemCoCreators(publishedfileid, creator)
 		if err != nil {
 			return err
 		}
@@ -113,7 +113,7 @@ func updateCoCreators() error {
 
 var SteamProfileBase = big.NewInt(76561197960265728)
 
-func UpdateItemCoCreators(publishedfileid string) error {
+func UpdateItemCoCreators(publishedfileid string, creator string) error {
 	// Fetch the workshop item page
 	content, err := fetchPage(FileDetailsUrl + publishedfileid)
 	if err != nil {
@@ -125,14 +125,13 @@ func UpdateItemCoCreators(publishedfileid string) error {
 	index := strings.Index(content, "<div id=\"profileBlock\"")
 	if index == -1 {
 		log.Println("Failed to parse page for item id " + publishedfileid)
-		return nil
+	} else {
+		content = content[0:index]
 	}
-
-	content = content[0:index]
 
 	// Search the creators in the mini profiles
 	matches := DataMiniProfileRegeExp.FindAllSubmatch([]byte(content), -1)
-	creators := map[string]struct{}{}
+	creators := map[string]struct{}{creator: struct{}{}}
 	for _, match := range matches {
 		s := string(match[1])
 		n := new(big.Int)
