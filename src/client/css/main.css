@@ -84,3 +84,21 @@ label {
 	display: flex;
 	gap: 0.3rem;
 }
+
+.characters {
+	--size: 4rem;
+	position: absolute;
+	bottom: 0px;
+	right: 0px;
+	z-index: 10;
+	height: var(--size);
+}
+
+.character-icon {
+	height: 100%;
+	width: var(--size);
+	display: inline-block;
+	background-size: 100% auto;
+	background-repeat: no-repeat;
+	cursor: pointer;
+}

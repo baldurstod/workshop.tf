@@ -2,7 +2,7 @@ import { CanvasAttributes, CanvasLayout, CanvasView, Graphics } from 'harmony-3d
 import { Page, ShortcutHandler } from 'harmony-browser-utils';
 import { CompoundInputElement, createElement, createShadowRoot, createTextInput, hide, I18n, show } from 'harmony-ui';
 import { Map2 } from 'harmony-utils';
-import { ItemFilterAttribute, STEAM_WORKSHOP_URL, Tf2CharacterManager, Tf2CharacterToClass, Tf2ItemManager, Tf2ItemTemplate, Tf2LoadoutController } from 'loadout';
+import { ItemFilterAttribute, STEAM_WORKSHOP_URL, Tf2CharacterManager, Tf2CharactersList, Tf2CharacterToClass, Tf2Class, Tf2ItemManager, Tf2ItemTemplate, Tf2LoadoutController } from 'loadout';
 import mainCSS from '../../css/main.css';
 import { LOADOUT_LAYOUT, MAIN_CANVAS } from '../constants';
 import { Controller } from '../controller';
@@ -22,6 +22,7 @@ export class MainPage extends Page {
 	constructor() {
 		super('');
 		Tf2LoadoutController.addEventListener('itemsloaded', () => this.#refreshItems());
+		Tf2LoadoutController.addEventListener('filtersupdated', () => this.#refreshItems());
 
 		const callback: IntersectionObserverCallback = (entries, observer) => {
 			entries.forEach(entry => {
@@ -73,6 +74,7 @@ export class MainPage extends Page {
 		}
 
 		let nameFilter: CompoundInputElement;
+		let characters: HTMLElement;
 		this.#shadowRoot = createShadowRoot('div', {
 			adoptStyle: mainCSS,
 			childs: [
@@ -90,6 +92,7 @@ export class MainPage extends Page {
 										this.#refreshItems();
 									},
 								}),
+								createElement('div', { class: 'class-filter' }),
 							],
 						}),
 						this.#htmlItemList = createElement('div', {
@@ -100,7 +103,10 @@ export class MainPage extends Page {
 				}),
 				createElement('div', {
 					class: 'viewer',
-					child: this.#htmlCanvas,
+					childs: [
+						this.#htmlCanvas,
+						characters = createElement('div', { class: 'characters' }),
+					],
 				}),
 			],
 		});
@@ -112,7 +118,24 @@ export class MainPage extends Page {
 		// Refresh item in case the window is resized
 		new ResizeObserver(() => this.#refreshItems()).observe(this.#htmlItemList);
 
-		Tf2LoadoutController.dispatchEvent('setitemsortascending', { detail: false });
+		Tf2LoadoutController.dispatchEvent('setitemsortdirection', { detail: { source: 'tf2workshop', direction: 'descending' } });
+
+		for (const [tf2Class, character] of Tf2CharactersList) {
+			if (tf2Class >= 100 && tf2Class != Tf2Class.None) {
+				continue;
+			}
+
+			const iconName = character.name.toLowerCase();
+			createElement('img', {
+				parent: characters,
+				style: `order: var(--tf2-class-order-${iconName}, unset)`,
+				class: `character-icon${character.hidden ? ' hidden' : ''}`,
+				src: character.icon,
+				$click: () => {
+					Tf2CharacterManager.selectCharacter(tf2Class, loadoutScene, 0)
+				},
+			});
+		}
 
 		return this.#shadowRoot?.host as HTMLElement;
 	}
@@ -235,23 +258,32 @@ export class MainPage extends Page {
 	}
 
 	async #itemClicked(item: Tf2ItemTemplate): Promise<void> {
-		console.info(`Clicked: ${item.id}`, item);
-
 		// Pick the first class
-		const usedBy = item.getUsedByClasses().entries().next().value;
-		if (!usedBy) {
-			console.warn('can\'t find used by', item);
-			return;
+		const currentCharacter = Tf2CharacterManager.getCurrentCharacter();
+
+		let tf2Class: Tf2Class | undefined = undefined;
+		if (currentCharacter) {
+			const c = Tf2CharactersList.get(currentCharacter.characterClass);
+			if (c && item.getUsedByClasses().has(c.npc)) {
+				tf2Class = currentCharacter.characterClass;
+			}
 		}
 
-		const tf2Class = Tf2CharacterToClass[usedBy[0]];
-		if (tf2Class === undefined) {
-			console.warn('can\'t find class', item);
-			return;
+		if (!tf2Class) {
+			const usedBy = item.getUsedByClasses().entries().next().value;
+			if (!usedBy) {
+				console.warn('can\'t find used by', item);
+				return;
+			}
+
+			tf2Class = Tf2CharacterToClass[usedBy[0]];
+			if (tf2Class === undefined) {
+				console.warn('can\'t find class', item);
+				return;
+			}
 		}
 
 		const character = await Tf2CharacterManager.selectCharacter(tf2Class, loadoutScene, 0);
-
 		await character.toggleItem(item);
 	}
 }
