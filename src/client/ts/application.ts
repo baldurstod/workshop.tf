@@ -30,7 +30,7 @@ class Application extends SinglePageApplication {
 	#documentStyleSheet = new CSSStyleSheet();
 	#playing = true;
 	#fetchRedirect = new Map<string, string>();
-	#tf2WebRepository = new WebRepository('tf2', TF2_REPOSITORY, true);
+	#tf2WebRepository = new WebRepository('tf2', TF2_REPOSITORY);
 
 	static {
 		I18n.setOptions({ translations: [english as I18nTranslation] });
