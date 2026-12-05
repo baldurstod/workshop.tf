@@ -269,7 +269,7 @@ export class MainPage extends Page {
 			}
 		}
 
-		if (!tf2Class) {
+		if (tf2Class === undefined) {
 			const usedBy = item.getUsedByClasses().entries().next().value;
 			if (!usedBy) {
 				console.warn('can\'t find used by', item);
