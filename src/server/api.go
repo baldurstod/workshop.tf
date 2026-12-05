@@ -2,6 +2,7 @@ package main
 
 import (
 	"archive/zip"
+	"bytes"
 	"encoding/base64"
 	"encoding/gob"
 	"encoding/json"
@@ -352,6 +353,13 @@ func unzip(src string, dest string, publishedfileid string) error {
 
 	os.MkdirAll(dest, 0755)
 
+	return unzip2(&r.Reader, dest, publishedfileid, 0)
+}
+
+func unzip2(r *zip.Reader, dest string, publishedfileid string, depth int) error {
+	if depth > 1 {
+		return fmt.Errorf("only one zip nesting is allowed")
+	}
 	var totalWrittenBytes int64 = 0
 	var totalWrittenFiles int = 0
 
@@ -378,6 +386,23 @@ func unzip(src string, dest string, publishedfileid string) error {
 				if totalWrittenFiles > MAX_WRITTEN_FILES {
 					return fmt.Errorf("too much files written %d", totalWrittenFiles)
 				}
+			case ".zip":
+				rc, err := f.Open()
+				if err != nil {
+					return err
+				}
+				defer rc.Close()
+
+				buf, err := io.ReadAll(rc)
+				if err != nil {
+					return err
+				}
+				reader := bytes.NewReader(buf)
+				r, err := zip.NewReader(reader, int64(len(buf)))
+				if err != nil {
+					return err
+				}
+				return unzip2(r, dest, publishedfileid, depth+1)
 			}
 		}
 	}

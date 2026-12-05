@@ -375,7 +375,24 @@ export class UploadPage extends Page {
 
 		console.info(this.#selectedFile);
 
-		const zipRepo = new ZipRepository('upload', this.#selectedFile);
+		let zipRepo = new ZipRepository('upload', this.#selectedFile);
+		const r = await zipRepo.getFileList();
+		if (r.error) {
+			return;
+		}
+
+		for (const child of r.root!.getAllChilds()) {
+			if (!child.isDirectory()) {
+				if (child.getName().endsWith('.zip')) {
+					const response = await zipRepo.getFile(child.getName());
+					if (!response.error) {
+						zipRepo = new ZipRepository('upload', response.file!);
+						break;
+					}
+				}
+			}
+		}
+
 		const textResponse = await zipRepo.getFileAsText('manifest.txt');
 
 		if (textResponse.error) {

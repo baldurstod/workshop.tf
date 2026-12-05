@@ -6,6 +6,10 @@ github.com/baldurstod/go-steam-workshop v0.0.0-20261130161255-f6cb71ab2b43 h1:LZ
 github.com/baldurstod/go-steam-workshop v0.0.0-20261130161255-f6cb71ab2b43/go.mod h1:HcqqEY6QbQrNjd2pcdnXQdWycQan4fetzbqCjElR2YM=
 github.com/baldurstod/vdf v0.0.11 h1:xDajyoYtyxRBMkL7TtSxn/eYKWlKkkd9TGzH/L9haOE=
 github.com/baldurstod/vdf v0.0.11/go.mod h1:HfdlJuWS/uEHoM9U8Kf5a+YiFSqrpEzHWkUuenhifMY=
+github.com/baldurstod/vdf v0.0.12-0.20261205104012-c56d6ebecfef h1:xamkxPr0b9KqD6a8xlIogybIkFlfeo6jxk16VM01rA0=
+github.com/baldurstod/vdf v0.0.12-0.20261205104012-c56d6ebecfef/go.mod h1:HfdlJuWS/uEHoM9U8Kf5a+YiFSqrpEzHWkUuenhifMY=
+github.com/baldurstod/vdf v0.0.12-0.20261205104843-a6da1ab4592d h1:WCJriJtmUiJ7E01En4oS+5kSR8w3AZMtOgu+KiAPtkA=
+github.com/baldurstod/vdf v0.0.12-0.20261205104843-a6da1ab4592d/go.mod h1:HfdlJuWS/uEHoM9U8Kf5a+YiFSqrpEzHWkUuenhifMY=
 github.com/bytedance/gopkg v0.1.4 h1:oZnQwnX82KAIWb7033bEwtxvTqXcYMxDBaQxo5JJHWM=
 github.com/bytedance/gopkg v0.1.4/go.mod h1:v1zWfPm21Fb+OsyXN2VAHdL6TBb2L88anLQgdyje6R4=
 github.com/bytedance/sonic v1.15.2 h1:90H+rcF/FwLXwfB1cudOLq/je83n683Utf4Cbp0xHCo=
