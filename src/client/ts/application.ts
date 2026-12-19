@@ -266,7 +266,7 @@ class Application extends SinglePageApplication {
 		const pathname = document.location.pathname.toLowerCase();
 		console.info(pathname);
 
-		const result = /\/(\d*)\/?(\d*)?/.exec(pathname);
+		const result = /\/(\d+)\/?(\d+)?/.exec(pathname);
 		if (result && result.length === 3) {
 			this.#mainPage.selectItem(Number(result[1]), Number(result[2] ?? 0));
 			await this.activatePage(this.#mainPage);

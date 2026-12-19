@@ -28,6 +28,7 @@ export class UploadPage extends Page {
 	#htmlStyleTitle?: HTMLHarmonyInputElement;
 	#htmlUploadButton?: HTMLDivElement;
 	#htmlUploadButtonLabel?: HTMLSpanElement;
+	#htmlUploadLink?: HTMLAnchorElement;
 	#htmlFileContainer?: HTMLDivElement;
 	#uploadCanvas: CanvasAttributes | null = null;
 	#htmlCanvas!: HTMLCanvasElement;
@@ -192,6 +193,10 @@ export class UploadPage extends Page {
 									],
 									$click: () => this.#upload(),
 								}),
+								this.#htmlUploadLink = createElement('a', {
+									hidden: true,
+									target: '_blank',
+								}),
 								this.#htmlFileContainer = createElement('div', {
 									class: 'file-container',
 								}),
@@ -269,6 +274,7 @@ export class UploadPage extends Page {
 		}
 
 		show(this.#htmlUploadButton);
+		hide(this.#htmlUploadLink);
 		switch (this.#uploadStage) {
 			case 'ready':
 				updateElement(this.#htmlUploadButtonLabel, {
@@ -276,8 +282,14 @@ export class UploadPage extends Page {
 				});
 				break;
 			case 'success':
+				show(this.#htmlUploadLink);
+				const url = `${WORKSHOP_URL}${this.#selectedItem!.publishedfileid}/${this.#selectedStyle!}`;
 				updateElement(this.#htmlUploadButtonLabel, {
 					i18n: '#success',
+				});
+				updateElement(this.#htmlUploadLink, {
+					href: url,
+					innerText: url,
 				});
 				break;
 			case 'failure':

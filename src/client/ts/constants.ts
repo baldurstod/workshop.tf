@@ -1,4 +1,5 @@
-import { PRODUCTION } from "./bundleoptions";
+import { Tf2ItemManager } from 'loadout';
+import { PRODUCTION } from './bundleoptions';
 
 export const HTML_NAMESPACE_URI = 'http://www.w3.org/1999/xhtml';
 
@@ -56,3 +57,4 @@ export const MID_QUALITY_TEXTURE_SIZE = 512;
 export const MAIN_CANVAS = 'main_canvas';
 
 export const WORKSHOP_URL = PRODUCTION ? 'https://workshop.tf/' : 'https://workshop.localhost:17870/';
+Tf2ItemManager.workshopUrl = WORKSHOP_URL;
