@@ -1,5 +1,5 @@
 import { CanvasAttributes, CanvasLayout, CanvasView, Graphics, KvElement, KvReader, PathPrefixRepository, Repositories, ZipRepository } from 'harmony-3d';
-import { Page, ShortcutHandler } from 'harmony-browser-utils';
+import { addNotificationI18n, NotificationType, Page, ShortcutHandler } from 'harmony-browser-utils';
 import { JSONObject } from 'harmony-types';
 import { createElement, createShadowRoot, defineHarmonyInput, display, HarmonyEventListener, hide, HTMLHarmonyInputElement, show, updateElement } from 'harmony-ui';
 import { fetchApi, fileToBase64 } from 'harmony-utils';
@@ -70,19 +70,28 @@ export class UploadPage extends Page {
 
 	override async activated(): Promise<void> {
 		Controller.dispatchEvent('pageactivated', { detail: 'upload' });
+
+		if (await this.#updateMyItems()) {
+			this.#setStage('logged');
+		} else {
+			this.#setStage('unlogged');
+		}
+
+		await Tf2CharacterManager.selectCharacter(Tf2Class.None, loadoutScene, 0);
+	}
+
+	async #updateMyItems(): Promise<boolean> {
 		const { response } = await fetchApi<JSONObject>(WORKSHOP_URL, 'get-my-items', 1);
 
 		if (response.success) {
 			this.#items = (response.result!.items as JSONObject[] | undefined) ?? [];
 			this.#uploadedItems = (response.result!.uploaded as JSONObject[] | undefined) ?? [];
-			this.#setStage('logged');
+			return true;
 		} else {
 			this.#items = [];
 			this.#uploadedItems = [];
-			this.#setStage('unlogged');
+			return false;
 		}
-
-		await Tf2CharacterManager.selectCharacter(Tf2Class.None, loadoutScene, 0);
 	}
 
 	override async deactivated(): Promise<void> { }
@@ -260,12 +269,13 @@ export class UploadPage extends Page {
 			});
 
 			if (this.#selectedStyle !== null) {
-				// Only display the delete item button if the style has been already
-				display(this.#htmlDeleteItemButton, styles.has(this.#selectedStyle));
+				// Only display the delete item button if the style is the last style
+				display(this.#htmlDeleteItemButton, styles.has(this.#selectedStyle) && this.#selectedStyle == styles.size - 1);
 				// Only display the style rename for secondary styles
 				display(this.#htmlStyleTitle, this.#selectedStyle > 0);
 				const title = styles.get(this.#selectedStyle);
-				this.#htmlStyleTitle!.value = `${title ?? this.#selectedItem.title as string} (style ${this.#selectedStyle})`;
+				const itemTitle = `${this.#selectedItem.title as string} (style ${this.#selectedStyle})`;
+				this.#htmlStyleTitle!.value = title ?? itemTitle;
 			}
 			//const title = this.#htmlStyleTitle
 
@@ -347,8 +357,19 @@ export class UploadPage extends Page {
 		this.#setStage('uploading');
 	}
 
-	#deleteStyle(): void {
-		throw new Error("TODO");
+	async #deleteStyle(): Promise<void> {
+		const { response } = await fetchApi<JSONObject>(WORKSHOP_URL, 'delete-style', 1, {
+			publishedfileid: this.#selectedItem!.publishedfileid,
+			style: this.#selectedStyle!,
+		});
+
+		if (response.success) {
+			await this.#updateMyItems();
+			addNotificationI18n('#style_successfully_deleted', NotificationType.Success, 5);
+		} else {
+			addNotificationI18n('#failed_to_delete_item', NotificationType.Error, 5);
+		}
+		this.#selectItem(this.#selectedItem!);
 	}
 
 	/* TODO: remove
@@ -580,6 +601,7 @@ export class UploadPage extends Page {
 
 		if (response.success) {
 			this.#setUploadStage('success');
+			await this.#updateMyItems();
 		} else {
 			this.#setUploadStage('failure');
 		}

@@ -372,6 +372,26 @@ func getItemStyles(creator string, publishedfileid string) ([]UploadedItem, erro
 	return result, nil
 }
 
+func getItemStyle(creator string, publishedfileid string, style uint) (*UploadedItem, error) {
+	if db == nil {
+		return nil, errors.New("database is not initialized. Did you forgot to init postgre ?")
+	}
+
+	query := `SELECT uploaded_files.title
+	FROM published_files INNER JOIN uploaded_files ON published_files.publishedfileid = uploaded_files.publishedfileid
+	WHERE published_files.disabled = false AND creator = $1 AND published_files.publishedfileid = $2 AND uploaded_files.style = $3;`
+	row := db.QueryRow(query, creator, publishedfileid, style)
+
+	var title string
+
+	err := row.Scan(&title)
+	if err != nil {
+		return nil, fmt.Errorf("failed to scan row in getItemStyle: <%w>", err)
+	}
+
+	return &UploadedItem{publishedfileid, style, title}, nil
+}
+
 func getItemTitle(publishedfileid string) (string, error) {
 	if db == nil {
 		return "", errors.New("database is not initialized. Did you forgot to init postgre ?")
@@ -420,6 +440,25 @@ func insertItemStyle(publishedfileid string, style uint, title string, uploaded 
 
 	if err != nil {
 		return fmt.Errorf("failed to insert style : <%w>", err)
+	}
+
+	return nil
+}
+
+func deleteItemStyle(publishedfileid string, style uint) error {
+	if db == nil {
+		return errors.New("database is not initialized. Did you forgot to init postgre ?")
+	}
+
+	var err error
+
+	_, err = db.Exec(`DELETE FROM uploaded_files WHERE publishedfileid = $1 AND style = $2`,
+		publishedfileid,
+		style,
+	)
+
+	if err != nil {
+		return fmt.Errorf("failed to delete style : <%w>", err)
 	}
 
 	return nil

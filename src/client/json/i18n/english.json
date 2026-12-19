@@ -30,6 +30,8 @@
 		"#failure": "Failure",
 		"#item_list": "Item list",
 		"#upload_your_items": "Upload your items",
+		"#failed_to_delete_item": "Failed to delete item.",
+		"#style_successfully_deleted": "Style successfully deleted.",
 		"": ""
 	}
 }

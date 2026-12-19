@@ -30,6 +30,8 @@
 		"#failure": "Échec",
 		"#item_list": "Liste de cosmétiques",
 		"#upload_your_items": "Envoyer vos cosmétiques",
+		"#failed_to_delete_item": "Échec lors de la suppression de l'article.",
+		"#style_successfully_deleted": "Style effacé avec succès.",
 		"": ""
 	}
 }

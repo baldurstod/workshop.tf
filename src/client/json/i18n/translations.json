@@ -33,6 +33,8 @@
 		"#failure",
 		"#item_list",
 		"#upload_your_items",
+		"#failed_to_delete_item",
+		"#style_successfully_deleted",
 		""
 	]
 }

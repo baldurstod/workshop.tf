@@ -70,6 +70,8 @@ func apiHandler(c *gin.Context) {
 		apiError = apiGetMyItems(c, session)
 	case "upload-item":
 		apiError = apiUploadItem(c, session, request.Params)
+	case "delete-style":
+		apiError = apiDeleteStyle(c, session, request.Params)
 	// Leave upload-item2 disabled unless the server is offline: no check is done
 	//case "upload-item2":
 	//	apiError = apiUploadItem2(c, request.Params)
@@ -229,6 +231,63 @@ func apiUploadItem(c *gin.Context, s sessions.Session, params map[string]any) ap
 	}
 
 	err = unzip(zipPath, extractPath, publishedfileid)
+	if err != nil {
+		logRequest(c, err)
+		return CreateApiError(UnexpectedError)
+	}
+
+	jsonSuccess(c, map[string]any{})
+	return nil
+}
+
+func apiDeleteStyle(c *gin.Context, s sessions.Session, params map[string]any) apiError {
+	var publishedfileid string
+	var styleF float64
+	var style uint
+	var ok bool
+
+	if publishedfileid, ok = params["publishedfileid"].(string); !ok {
+		logRequest(c, errors.New("publishedfileid ko"))
+		return CreateApiError(InvalidParams)
+	}
+
+	if styleF, ok = params["style"].(float64); !ok {
+		logRequest(c, errors.New("style ko"))
+		return CreateApiError(InvalidParams)
+	}
+	style = uint(styleF)
+
+	steamId64, ok := s.Get("steam_id_64").(string)
+	if !ok {
+		return CreateApiError(NotLoggedError)
+	}
+
+	// Check if the item exists for this creator / id / style
+	_, err := getItemStyle(steamId64, publishedfileid, style)
+	if err != nil {
+		logRequest(c, err)
+		return CreateApiError(UnexpectedError)
+	}
+
+	uploaded, err := getItemStyles(steamId64, publishedfileid)
+	if err != nil {
+		logRequest(c, err)
+		return CreateApiError(UnexpectedError)
+	}
+
+	var maxStyle uint = 0
+	for _, i := range uploaded {
+		if i.Style > maxStyle {
+			maxStyle = i.Style
+		}
+	}
+
+	if style != maxStyle {
+		logRequest(c, errors.New("deleted style should be the last style"))
+		return CreateApiError(InvalidParams)
+	}
+
+	err = deleteItemStyle(publishedfileid, style)
 	if err != nil {
 		logRequest(c, err)
 		return CreateApiError(UnexpectedError)
