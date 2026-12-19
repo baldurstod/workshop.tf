@@ -1,6 +1,7 @@
 import json from '@rollup/plugin-json';
 import nodeResolve from '@rollup/plugin-node-resolve';
 import replace from '@rollup/plugin-replace';
+import terser from '@rollup/plugin-terser';
 import typescript from '@rollup/plugin-typescript';
 import copy from 'rollup-plugin-copy';
 import css from 'rollup-plugin-import-css';
@@ -45,7 +46,7 @@ for (const buildOption of BUILD_OPTIONS) {
 				*/
 				nodeResolve({
 				}),
-				//isProduction ? terser() : null,
+				isProduction ? terser() : null,
 				copy({
 					copyOnce: true,
 					targets: [

@@ -9,12 +9,12 @@ run: build
 	dist/${BINARY_NAME}
 
 translations:
-	rollup -c --environment TRANSLATIONS:true
+	./node_modules/rollup/dist/bin/rollup -c --environment TRANSLATIONS:true
 
 prod:
 	go env -w CGO_ENABLED=0
 	@echo 'Bundling workshop.tf'
-	rollup -c --environment BUILD:production
+	./node_modules/rollup/dist/bin/rollup -c --environment BUILD:production
 	@echo 'Building go app'
 	go build -o dist/${BINARY_NAME} ./src/server/
 
