@@ -20,7 +20,7 @@
 		"#quaternion",
 		"#scale",
 		"#world_position",
-		"#world_quaternion",
+		"#global_quaternion",
 		"#world_scale",
 		"#update_style_#",
 		"#add_a_new_style",

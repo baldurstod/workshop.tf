@@ -17,7 +17,7 @@
 		"#quaternion": "Quaternion",
 		"#scale": "Échelle",
 		"#world_position": "Position monde",
-		"#world_quaternion": "Quaternion monde",
+		"#global_quaternion": "Quaternion global",
 		"#world_scale": "Échelle monde",
 		"#update_style_#": "Mettre à jour le style ${style}",
 		"#add_a_new_style": "Ajouter un nouveau style",

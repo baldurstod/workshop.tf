@@ -201,7 +201,7 @@ export class UploadPage extends Page {
 										createElement('input', {
 											type: 'file',
 											'@accept': 'application/zip',
-											$change: (event: InputEvent) => {
+											$change: (event: Event) => {
 												event.stopPropagation();
 												event.preventDefault();
 												this.#prepareFiles((event.target as HTMLInputElement).files)
@@ -674,7 +674,7 @@ function createItem(item: JSONObject, parent: HTMLElement, click?: HarmonyEventL
 				innerText: item.title as string,
 			}),
 		],
-		$click: click,
+		$click: click as (event: PointerEvent) => void,
 	});
 }
 
@@ -704,6 +704,6 @@ function createStyle(style: number | null, title: string | null, parent: HTMLEle
 				i18n: '#add_a_new_style',
 			}),
 		],
-		$click: click,
+		$click: click as (event: PointerEvent) => void,
 	});
 }

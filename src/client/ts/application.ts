@@ -31,6 +31,7 @@ class Application extends SinglePageApplication {
 	#playing = true;
 	#fetchRedirect = new Map<string, string>();
 	#tf2WebRepository = new WebRepository('tf2', TF2_REPOSITORY);
+	#mainPage = new MainPage();
 
 	static {
 		I18n.setOptions({ translations: [english as I18nTranslation] });
@@ -41,7 +42,7 @@ class Application extends SinglePageApplication {
 	constructor() {
 		super();
 		this.init([
-			new MainPage(),
+			this.#mainPage,
 			new UploadPage(),
 		]);
 		this.#init();
@@ -261,6 +262,19 @@ class Application extends SinglePageApplication {
 		orbitCamera.setVerticalFovAsDegree(fov);
 	}
 
+	protected override async handleLocation(): Promise<void> {
+		const pathname = document.location.pathname.toLowerCase();
+		console.info(pathname);
+
+		const result = /\/(\d*)\/?(\d*)?/.exec(pathname);
+		if (result && result.length === 3) {
+			this.#mainPage.selectItem(Number(result[1]), Number(result[2] ?? 0));
+			await this.activatePage(this.#mainPage);
+			return;
+		}
+
+		super.handleLocation();
+	}
 }
 new Application();
 

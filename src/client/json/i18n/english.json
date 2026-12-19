@@ -17,7 +17,7 @@
 		"#quaternion": "Quaternion",
 		"#scale": "Scale",
 		"#world_position": "World position",
-		"#world_quaternion": "World quaternion",
+		"#global_quaternion": "World quaternion",
 		"#world_scale": "World scale",
 		"#update_style_#": "Update style ${style}",
 		"#add_a_new_style": "Add a new style",

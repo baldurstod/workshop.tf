@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -94,6 +95,8 @@ func getReservedPaths() []string {
 
 //{"Origin", "Content-Length", "Content-Type", "X-Request-Id"},
 
+var ItemUrl = regexp.MustCompile(`/(\d+)/?(\d+)?`)
+
 func rewriteURL(r *gin.Engine) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		for _, path := range reservedPaths {
@@ -101,6 +104,15 @@ func rewriteURL(r *gin.Engine) gin.HandlerFunc {
 				c.Next()
 				return
 			}
+		}
+
+		matches := ItemUrl.FindAllSubmatch([]byte(c.Request.URL.Path), -1)
+		if len(matches) > 0 {
+			c.Request.URL.Path = "/"
+			c.Abort()
+			r.HandleContext(c)
+			c.Next()
+			return
 		}
 
 		for _, path := range singlePagePaths {

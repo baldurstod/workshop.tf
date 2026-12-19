@@ -286,4 +286,14 @@ export class MainPage extends Page {
 		const character = await Tf2CharacterManager.selectCharacter(tf2Class, loadoutScene, 0);
 		await character.toggleItem(item);
 	}
+
+	async selectItem(id: number, style: number): Promise<void> {
+		Tf2LoadoutController.dispatchEvent('setitemfilter', { detail: { attribute: ItemFilterAttribute.Id, value: 'w' + id } });
+		await this.#initItems();
+
+		const template = Tf2ItemManager.getItemTemplate('w' + id, style);
+		if (template) {
+			await this.#itemClicked(template);
+		}
+	}
 }
