@@ -1,4 +1,3 @@
-import { vec4 } from 'gl-matrix';
 import { ContextType, Entity, Graphics, GraphicsEvents, GraphicTickEvent, JSONLoader, MergeRepository, Repositories, ShaderPrecision, Source1MaterialManager, Source1ModelManager, Source1ParticleControler, stringToQuat, stringToVec3, WebGLStats, WebRepository } from 'harmony-3d';
 import { NotificationsPlacement, OptionsManager, OptionsManagerEvent, OptionsManagerEvents, setNotificationsPlacement, SinglePageApplication } from 'harmony-browser-utils';
 import { JSONObject } from 'harmony-types';
@@ -277,17 +276,3 @@ class Application extends SinglePageApplication {
 	}
 }
 new Application();
-
-// TODO: put in a lib
-function hexToRgba(out: vec4, hex: string): vec4 {
-	const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-	if (result && result.length > 4) {
-		vec4.set(out,
-			parseInt(result[1]!, 16) / 255.0,
-			parseInt(result[2]!, 16) / 255.0,
-			parseInt(result[3]!, 16) / 255.0,
-			parseInt(result[4]!, 16) / 255.0,
-		);
-	}
-	return out
-}

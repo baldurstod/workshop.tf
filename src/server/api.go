@@ -11,6 +11,7 @@ import (
 	"io"
 	"log"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -230,7 +231,7 @@ func apiUploadItem(c *gin.Context, s sessions.Session, params map[string]any) ap
 		return CreateApiError(UnexpectedError)
 	}
 
-	err = unzip(zipPath, extractPath, publishedfileid)
+	err = unzip(zipPath, extractPath, steamId64, publishedfileid)
 	if err != nil {
 		logRequest(c, err)
 		return CreateApiError(UnexpectedError)
@@ -393,7 +394,7 @@ func apiUploadItem2(c *gin.Context, params map[string]any) apiError {
 		return CreateApiError(UnexpectedError)
 	}
 
-	err = unzip(zipPath, extractPath, publishedfileid)
+	err = unzip(zipPath, extractPath, steamId64, publishedfileid)
 	if err != nil {
 		logRequest(c, err)
 		return CreateApiError(UnexpectedError)
@@ -403,7 +404,7 @@ func apiUploadItem2(c *gin.Context, params map[string]any) apiError {
 	return nil
 }
 
-func unzip(src string, dest string, publishedfileid string) error {
+func unzip(src string, dest string, steamId64 string, publishedfileid string) error {
 	r, err := zip.OpenReader(src)
 	if err != nil {
 		return err
@@ -412,10 +413,10 @@ func unzip(src string, dest string, publishedfileid string) error {
 
 	os.MkdirAll(dest, 0755)
 
-	return unzip2(&r.Reader, dest, publishedfileid, 0)
+	return unzip2(&r.Reader, dest, steamId64, publishedfileid, 0)
 }
 
-func unzip2(r *zip.Reader, dest string, publishedfileid string, depth int) error {
+func unzip2(r *zip.Reader, dest string, steamId64 string, publishedfileid string, depth int) error {
 	if depth > 1 {
 		return fmt.Errorf("only one zip nesting is allowed")
 	}
@@ -433,7 +434,7 @@ func unzip2(r *zip.Reader, dest string, publishedfileid string, depth int) error
 			// Extract the game files
 			switch filepath.Ext(f.Name) {
 			case ".vmt", ".vtf", ".mdl", ".vvd", ".vtx":
-				written, err := extractAndWriteFile(dest, f)
+				written, err := extractAndWriteFile(dest, f, steamId64, publishedfileid)
 				if err != nil {
 					return err
 				}
@@ -461,7 +462,7 @@ func unzip2(r *zip.Reader, dest string, publishedfileid string, depth int) error
 				if err != nil {
 					return err
 				}
-				return unzip2(r, dest, publishedfileid, depth+1)
+				return unzip2(r, dest, steamId64, publishedfileid, depth+1)
 			}
 		}
 	}
@@ -469,7 +470,7 @@ func unzip2(r *zip.Reader, dest string, publishedfileid string, depth int) error
 	return nil
 }
 
-func extractAndWriteFile(dest string, f *zip.File) (written int64, err error) {
+func extractAndWriteFile(dest string, f *zip.File, steamId64 string, publishedfileid string) (written int64, err error) {
 	rc, err := f.Open()
 	if err != nil {
 		return 0, err
@@ -496,16 +497,45 @@ func extractAndWriteFile(dest string, f *zip.File) (written int64, err error) {
 			return 0, err
 		}
 
-		f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0755)
+		outputFile, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0755)
 		if err != nil {
 			return 0, err
 		}
-		defer f.Close()
+		defer outputFile.Close()
 
-		written, err := io.Copy(f, rc)
+		written, err := io.Copy(outputFile, rc)
 		if err != nil {
 			return 0, err
 		}
+
+		switch filepath.Ext(f.Name) {
+		case ".mdl", ".vvd":
+			// Covert user id and item id
+			outPath := path + "_out"
+			cmd := exec.Command("./rs-source1-covert", "--input", path, "--output", outPath, "--user", steamId64, "--item", publishedfileid)
+
+			stdout, _ := cmd.StdoutPipe()
+			stderr, _ := cmd.StderrPipe()
+
+			if err := cmd.Start(); err != nil {
+				fmt.Println(err)
+				break
+			}
+			stdOut, _ := io.ReadAll(stdout)
+			stdErr, _ := io.ReadAll(stderr)
+
+			err = cmd.Wait()
+			if err != nil {
+				fmt.Println(string(stdOut), string(stdErr))
+				log.Printf("Error while coverting file %s %s %s %s\n", f.Name, err, string(stdOut), string(stdErr))
+			} else {
+				err := os.Rename(outPath, path)
+				if err != nil {
+					log.Printf("Error while coverting file %s \n", err)
+				}
+			}
+		}
+
 		return written, nil
 	}
 }

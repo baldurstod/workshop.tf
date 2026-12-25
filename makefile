@@ -8,6 +8,9 @@ build:
 run: build
 	dist/${BINARY_NAME}
 
+rollup:
+	./node_modules/rollup/dist/bin/rollup -c
+
 translations:
 	./node_modules/rollup/dist/bin/rollup -c --environment TRANSLATIONS:true
 
